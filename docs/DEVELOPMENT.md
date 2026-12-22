@@ -28,7 +28,8 @@ src/Apg/
   Cli/                       разбор аргументов, резолвер, промпты, вывод, коды возврата
   Model/                     пресеты, фичи, auth, TFM, имя проекта, политика паролей
   Generation/                ScaffoldPackage, ProjectComposer, FeatureMarkers, ProjectWriter,
-                             ProjectGenerator (sln/restore/build/test), DevServerLauncher
+                             ProjectGenerator (sln/restore/build/test/seed), UserSecretsWriter,
+                             DevServerLauncher
   Diagnostics/               --self-test и проверки ресурсов
 tests/Apg.Tests/             unit-тесты (CLI, модель, маркеры, композиция)
 tests/Apg.IntegrationTests/  запуск инструмента и сгенерированных проектов
@@ -76,15 +77,15 @@ string[] args
 `ProjectComposer` собирает проект **в памяти** и ничего не пишет, пока не пройдены все проверки:
 
 1. overlay `scaffold/base` (или `scaffold/plain` для одноимённого пресета);
-2. overlay `scaffold/features/<id>` для каждой включённой фичи и `scaffold/features/auth_<mode>`;
+2. overlay `scaffold/features/<id>` для каждой включённой фичи, `scaffold/features/auth_<mode>` и `scaffold/migrations/auth_<mode>` (готовая миграция укладывается в `src/<Project>/Data/Migrations`);
 3. генерация конфигов (`global.json`, `Directory.Build.props`, `Directory.Packages.props`, `.config/dotnet-tools.json`) по TFM и набору фич;
 4. маркеры `feature:<id>` по правилам из `SPEC.md` §10: синтаксис выбирается по расширению, неизвестная фича/чужое закрытие/незакрытый блок — `GenerationException`;
-5. подстановка `__PROJECT_NAME__`, `__ROOT_NAMESPACE__`, `__SITE_NAME__`, `__USER_SECRETS_ID__`;
-6. проверки: обязательные файлы, запрещённые файлы (`jquery`, `site.css`, `Privacy` и т. п.), валидность всех JSON.
+5. подстановка `__PROJECT_NAME__`, `__ROOT_NAMESPACE__`, `__SITE_NAME__`, `__USER_SECRETS_ID__` (включая namespace миграций);
+6. проверки: обязательные файлы (в том числе миграция и снапшот модели), запрещённые файлы (`jquery`, `site.css`, `Privacy` и т. п.), валидность всех JSON.
 
 `ProjectWriter` пишет текст как UTF-8 без BOM и LF, бинарники — как есть. Служебные `bin/`, `obj/`, `.vs/`, `.idea/`, `*.user`, `.gitkeep` отбрасываются ещё на этапе overlay.
 
-`ProjectGenerator` выполняет `dotnet new sln --format sln`, `dotnet sln add`, `dotnet restore`, `dotnet build` и при фиче `tests` — `dotnet test --no-build`. Команды идут через `ICommandRunner` без shell, поэтому аргументы не экранируются повторно. При ошибке печатается хвост вывода (25 строк) и возвращается exit 1.
+`ProjectGenerator` выполняет `dotnet new sln --format sln`, `dotnet sln add`, `dotnet restore`, при админе — `UserSecretsWriter` (пишет `secrets.json` напрямую, чтобы пароль не попал в аргументы процесса), `dotnet build`, при фиче `tests` — `dotnet test --no-build`, затем `dotnet run -- --seed-admin` с `App__SeedAdmin__*` в окружении. Команды идут через `ICommandRunner` без shell, поэтому аргументы не экранируются повторно. При ошибке печатается хвост вывода (25 строк) и возвращается exit 1.
 
 `DevServerLauncher` стартует `dotnet watch run --no-hot-reload` с `ASPNETCORE_URLS`, ждёт `GET /` до 20 с, открывает браузер и останавливает дерево процессов по `Ctrl+C`.
 
@@ -123,7 +124,16 @@ dotnet build src/Apg -v:diag | Select-String -Pattern 'scaffold|ManifestResource
 ## Тесты
 
 - **Unit** (`Apg.Tests`) вызывают `ApgApp.Run(args, output, error)` с `StringWriter` — быстро и без процессов.
-- **Integration** (`Apg.IntegrationTests`) запускают `dotnet run --project src/Apg --no-build -- <args>`. Поэтому перед `dotnet test --no-build` нужен `dotnet build` в конфигурации Debug: тесты не собирают инструмент сами. Сквозные тесты (`GeneratedProjectTests`) дополнительно генерируют `plain` и `minimal` в temp, собирают их и проверяют `GET /` на запущенном сайте.
+- **Integration** (`Apg.IntegrationTests`) запускают `dotnet run --project src/Apg --no-build -- <args>`. Поэтому перед `dotnet test --no-build` нужен `dotnet build` в конфигурации Debug: тесты не собирают инструмент сами. Сквозные тесты (`GeneratedProjectTests`) генерируют `plain` и `minimal` в temp, собирают их и проверяют `GET /` на запущенном сайте; `DataAndAdminTests` дополнительно проверяет миграции, сид администратора через user-secrets, dev-почту и авто-миграцию в Development, читая `App_Data/app.db` через `Microsoft.Data.Sqlite`.
+
+### Как обновить миграции в scaffold
+
+Миграции лежат в `scaffold/migrations/auth_<mode>/src/__PROJECT_NAME__/Data/Migrations/` и компилируются как обычный C#. Если меняется `AppDbContext`/`ApplicationUser`:
+
+1. сгенерируйте временный проект: `dotnet run --project src/Apg -- --preset minimal --auth custom --name MigShop --target $env:TEMP\mig --no-admin --no-runserver --yes`;
+2. в нём: `dotnet tool restore` и `dotnet tool run dotnet-ef migrations add <Name> --project src/MigShop --output-dir Data/Migrations`;
+3. перенесите файлы в scaffold, замените namespace проекта на `__ROOT_NAMESPACE__.Data` и нормализуйте имя миграции;
+4. повторите для `auth_identity` и обновите `RequiredFeatureFiles` в `ScaffoldSelfTest`.
 
 ```powershell
 dotnet build

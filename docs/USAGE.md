@@ -2,7 +2,7 @@
 
 `apg` — генератор готовых ASP.NET Core-проектов: мастер задаёт несколько вопросов, инструмент создаёт каркас, собирает решение, запускает сайт и открывает браузер.
 
-> Текущее состояние — фазы 0–2: генерация `plain` и `minimal` (а также остальных пресетов) работает. Миграции, администратор и страницы входа появятся в фазах 3–4; до этого используйте `--no-admin`.
+> Текущее состояние — фазы 0–3: работают все пресеты, миграции и создание администратора. Страницы входа/регистрации появятся в фазе 4.
 
 ## Требования
 
@@ -74,7 +74,7 @@ dotnet run --project src/Apg -- --self-test
 | `--auth identity / custom` | режим авторизации, по умолчанию `custom` |
 | `--api/--no-api`, `--chartjs/--no-chartjs`, `--tests/--no-tests`, `--format/--no-format` | переключатели фич |
 | `--framework 10 / 11` | целевой TFM (8/9 — legacy, с предупреждением) |
-| `--admin-email EMAIL`, `--admin-username NAME` | креды администратора без промптов (создание админа — фаза 3) |
+| `--admin-email EMAIL`, `--admin-username NAME` | креды администратора без промптов (пароль — `APG_ADMIN_PASSWORD` или вопрос мастера) |
 | `--no-admin` | не создавать администратора |
 | `--yes` | принять значения по умолчанию (CI) |
 | `--no-runserver` / `--no-run`, `--no-browser` | не запускать сервер / не открывать браузер |
@@ -105,24 +105,34 @@ dotnet run --project src/Apg -- --self-test
 
 ## Нон-интерактивный режим (CI)
 
-Без TTY или с `--yes` мастер не задаёт вопросов. Имя проекта берётся из `--name` или имени каталога, пароль администратора — из `APG_ADMIN_PASSWORD`. Если администратор нужен, а пароля нет, инструмент завершается с кодом `2`, а не ждёт ввода. До фазы 3 администратор не создаётся, поэтому для CI используйте `--no-admin`.
+Без TTY или с `--yes` мастер не задаёт вопросов. Имя проекта берётся из `--name` или имени каталога, пароль администратора — из `APG_ADMIN_PASSWORD`. Если администратор нужен, а пароля нет, инструмент завершается с кодом `2`, а не ждёт ввода.
 
 ```powershell
 $env:APG_ADMIN_PASSWORD = "Str0ng!Pass"
-apg --name MyShop --preset full --auth custom --yes --no-browser --no-admin
+apg --name MyShop --preset full --auth custom --yes --no-browser
 ```
+
+Администратор создаётся сразу после сборки: креды попадают в user-secrets, затем выполняется `dotnet run -- --seed-admin`. Пароль не печатается; в сводке виден только логин. Если админ не нужен, добавьте `--no-admin` — тогда база создастся при первом запуске в Development.
 
 ## Что создаётся
 
 - решение `<Name>.sln` (формат `.sln`, не `.slnx`) и `src/<Name>/<Name>.csproj`;
 - `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `.config/dotnet-tools.json`;
 - для не-`plain`: EF Core/SQLite, Identity, капча, Razor-лендинг, локальная статика Bootstrap/Icons/HTMX/шрифтов, `App_Data/` для базы и ключей;
+- готовая миграция `InitialCreate` под выбранный режим auth (`Data/Migrations/`) — EF-инструменты для первого запуска не нужны;
 - для `plain`: один `MapGet("/", ...)` и минимальные конфиги без EF, Identity и статики;
 - по фичам: `Endpoints/ApiEndpoints.cs`, Chart.js, xUnit-проект, `.editorconfig`.
 
-После записи выполняются `dotnet new sln`, `dotnet sln add`, `dotnet restore`, `dotnet build` и `dotnet test` (если включена фича `tests`). Затем стартует `dotnet watch run`; готовность проверяется запросом `GET /`, после чего открывается браузер. `Ctrl+C` останавливает сервер.
+После записи выполняются `dotnet new sln`, `dotnet sln add`, `dotnet restore`, `dotnet build` и `dotnet test` (если включена фича `tests`), затем сид администратора. Затем стартует `dotnet watch run` на выбранном `--port`; готовность проверяется запросом `GET /`, после чего открывается браузер. `Ctrl+C` останавливает сервер.
 
-Полная структура и состав страниц — в [`SPEC.md`](SPEC.md), разделы 5, 8 и 11.
+## База, администратор и почта
+
+- база: `src/<Name>/App_Data/app.db`, создаётся миграциями при старте в Development;
+- повторный сид безопасен: `dotnet run --project src/<Name> -- --seed-admin` (креды из user-secrets, только Development, либо из `App__SeedAdmin__*`);
+- dev-почта: `dotnet run --project src/<Name> -- --send-test-email user@example.com` пишет `App_Data/emails/*.eml`;
+- `.gitignore` уже исключает `App_Data/`.
+
+Полная структура и состав страниц — в [`SPEC.md`](SPEC.md), разделы 5, 8, 11 и 12.
 
 ## Документация
 

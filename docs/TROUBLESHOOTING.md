@@ -92,11 +92,42 @@ dotnet test
 
 ## `apg --preset minimal` просит e-mail администратора
 
-До фазы 3 администратор не создаётся, поэтому добавьте `--no-admin`:
+Для не-`plain` пресетов админ создаётся по умолчанию. Если он не нужен (например, в CI без пароля), добавьте `--no-admin`:
 
 ```powershell
 apg --preset minimal --name MyShop --no-admin
 ```
+
+Либо задайте креды заранее: `--admin-email`, `--admin-username` и `APG_ADMIN_PASSWORD`.
+
+## `seed-admin` падает: «No user-secrets found» / пустой пароль
+
+Причина: user-secrets подключаются только в окружении `Development`, а сид запускается вне `dotnet run` с профилем.
+
+Решение: запускайте сид так же, как это делает генератор:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+dotnet run --project src/MyShop -- --seed-admin
+```
+
+Либо передайте креды переменными окружения `App__SeedAdmin__Email`, `App__SeedAdmin__UserName`, `App__SeedAdmin__Password` — они перекрывают user-secrets и работают в любом окружении.
+
+## В `App_Data/emails` нет писем
+
+Причина: SMTP в разработке не используется, письма пишет `DevEmailSender` в `App_Data/emails/*.eml`.
+
+Проверка без запуска сайта:
+
+```powershell
+dotnet run --project src/MyShop -- --send-test-email user@example.com
+```
+
+Если каталог пуст, проверьте, что команда завершилась с кодом 0 и что смотрите в `src/<Project>/App_Data/emails`, а не в `bin/`.
+
+## `App_Data/app.db` не создаётся
+
+Авто-миграции выполняются только в Development. В Production база создаётся командой `--seed-admin` или явным `dotnet ef database update`. Относительный `Data Source` в строке подключения разрешается от `ContentRootPath`, поэтому запускайте приложение из каталога проекта.
 
 ## Порт 8000 занят
 

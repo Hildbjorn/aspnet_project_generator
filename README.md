@@ -6,7 +6,7 @@
 
 ## Статус
 
-Фазы 0–2: скелет, модель/CLI и пайплайн генерации. Инструмент создаёт рабочее решение: overlay `scaffold/base` или `scaffold/plain`, маркеры фич, подстановка плейсхолдеров, `dotnet new sln --format sln`, restore, build, тесты (при `--tests`), запуск `dotnet watch` и открытие браузера. Готовы `plain`, `minimal`, `standard`, `chartjs`, `full` и обе модели авторизации на уровне каркаса; страницы входа, миграции и создание администратора — фазы 3–4.
+Фазы 0–3: скелет, модель/CLI, пайплайн генерации и данные. Инструмент создаёт рабочее решение: overlay `scaffold/base` или `scaffold/plain`, маркеры фич, подстановка плейсхолдеров, `dotnet new sln --format sln`, restore, build, тесты (при `--tests`), сид администратора и запуск `dotnet watch` с открытием браузера. Готовы `plain`, `minimal`, `standard`, `chartjs`, `full`, обе модели авторизации, EF Core/SQLite с готовыми миграциями, dev-почта и `--seed-admin`. Страницы входа — фаза 4.
 
 ## Требования
 
@@ -25,8 +25,10 @@ dotnet test
 Генерация проекта:
 
 ```powershell
-dotnet run --project src/Apg -- --preset minimal --name MyShop --no-admin
+dotnet run --project src/Apg -- --preset minimal --name MyShop --admin-email admin@example.com --admin-username admin
 ```
+
+Пароль администратора мастер спросит скрыто, а в CI его можно передать в `APG_ADMIN_PASSWORD`. Пароль не попадает в git и в вывод: креды пишутся в user-secrets, администратор создаётся сразу после сборки.
 
 Или после установки глобального инструмента:
 
@@ -62,7 +64,7 @@ Layout стандартный для .NET: решение в корне, про�
 | 0. Bootstrap | SDK, репозиторий, CLI-скелет, CI | готово |
 | 1. Модель и CLI | аргументы, промпты, пресеты, валидация | готово |
 | 2. Пайплайн + база | scaffold base/plain, маркеры, статика, лендинг, sln/restore/build/run, браузер | готово |
-| 3. Данные | EF Core, миграции, `--seed-admin`, dev-почта | — |
+| 3. Данные | EF Core, миграции в scaffold, `--seed-admin`, dev-почта, авто-миграции в Development | готово |
 | 4. Авторизация | `identity` и `custom`, 9 страниц × 2 | — |
 | 5. Фичи | overlay `api`, `chartjs`, `tests`, `format` готов; расширенные сценарии тестов — после auth | частично |
 | 6. Релиз | `--self-test`, упаковка, документация | — |

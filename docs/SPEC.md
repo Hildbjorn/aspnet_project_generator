@@ -90,11 +90,8 @@ Apg/
 ├── Program.cs            # вход, orchestration, exit codes
 ├── Cli/                  # ArgParser, Prompts, ConsoleUi, Steps, Spinner, PlainMode
 ├── Model/                # Preset, Feature, AuthMode, FrameworkChoice, ProjectName, PasswordPolicy
-├── Generation/           # SlnBuilder, ScaffoldOverlay, Sanitizer, MarkerProcessor, PlaceholderReplacer, ReadmeBuilder
-├── Dotnet/               # DotnetRunner, UserSecrets, AdminSeeder, DevServer, BrowserLauncher
-├── Config/               # генерация global.json, Directory.*.props, .config/dotnet-tools.json
-├── Resources/            # scaffold.zip (embedded)
-└── SelfTest/             # проверки целостности и рендер-проба
+├── Generation/           # ScaffoldPackage, ProjectComposer, MarkerProcessor, ProjectWriter, ProjectGenerator, UserSecretsWriter, DevServerLauncher
+├── Diagnostics/          # --self-test: состав scaffold и рендер-проба
 ```
 
 ---
@@ -106,7 +103,7 @@ aspnet_project_generator/
 ├── src/Apg/
 │   ├── Apg.csproj                      # PackAsTool, ToolCommandName=apg
 │   ├── Program.cs
-│   ├── Cli/ Model/ Generation/ Dotnet/ Config/ SelfTest/
+│   ├── Cli/ Model/ Generation/ Diagnostics/
 │   └── Resources/scaffold.zip          # генерируется MSBuild-таргетом
 ├── scaffold/
 │   ├── base/                           # лендинг, layout, EF, Identity, static, captcha
@@ -338,10 +335,10 @@ aspnet_project_generator/
 5. Обработка маркеров **по всему дереву** (удаление блоков выключенных фич; ошибка при несбалансированных/неизвестных маркерах) и подстановка `__PROJECT_NAME__`, `__ROOT_NAMESPACE__`, `__SITE_NAME__` — включая только что созданные конфиги.
 6. Копирование миграций: `scaffold/migrations/<auth_mode>` → `src/<Project>/Data/Migrations`.
 7. `dotnet restore` (единственная сетевая операция, кроме неё генерация офлайн).
-8. Для не-`plain` и не-`--no-admin`: `dotnet user-secrets init` + `dotnet user-secrets set` для `App:SeedAdmin:Email`, `App:SeedAdmin:UserName`, `App:SeedAdmin:Password` (§12). Строка подключения остаётся в `appsettings.json`.
+8. Для не-`plain` и не-`--no-admin`: креды администратора пишутся прямо в user-secrets (`%APPDATA%\Microsoft\UserSecrets\<id>\secrets.json` или `~/.microsoft/usersecrets/<id>/secrets.json`) — это эквивалент `dotnet user-secrets set`, но пароль не попадает в аргументы процесса и в вывод. `UserSecretsId` уже есть в `.csproj`, `dotnet user-secrets init` не нужен. Строка подключения остаётся в `appsettings.json`.
 9. `dotnet build`; при `tests` — `dotnet test`.
-10. Сид админа: `dotnet run --project src/<Project> --no-build -- --seed-admin` (креды из конфига/user-secrets, env — override). Приложение применяет миграции, создаёт админа и **выходит**, не поднимая Kestrel. Шаг пропускается при `plain` и `--no-admin` (тогда миграции применятся при первом запуске в Development).
-11. Итоговая сводка: логин (пароль не печатать), URL, каталог, время, команды (`dotnet run`, `dotnet test`, `dotnet ef`, `dotnet format`).
+10. Сид админа: `dotnet run --project src/<Project> --no-build -- --seed-admin` с `App__SeedAdmin__Email/UserName/Password` в окружении (env перекрывает user-secrets). Приложение применяет миграции, создаёт админа с ролью `Administrator` и подтверждённой почтой, затем **выходит**, не поднимая Kestrel; повторный запуск идемпотентен. Шаг пропускается при `plain` и `--no-admin` (тогда миграции применятся при первом запуске в Development).
+11. Итоговая сводка: логин администратора, путь к `App_Data/app.db` (если админ создан), URL, каталог, время, команды (`dotnet run`, `dotnet test`, `dotnet format`). Пароль не печатается.
 12. Запуск: `dotnet watch run --project src/<Project> --no-hot-reload --no-launch-profile -- --urls http://127.0.0.1:<port>` плюс `ASPNETCORE_URLS` в окружении. `--no-launch-profile` обязателен: иначе `launchSettings.json` с `applicationUrl` перебивает выбранный порт. `DOTNET_WATCH_SUPPRESS_EMOJIS=1`; `DefaultItemExcludes` уже исключает `App_Data` из watch. Polling готовности (`GET /` → 200/302, таймаут 20 с) → браузер → `Ctrl+C` останавливает дерево процессов.
 13. `--self-test`: целостность zip, ключевые файлы, баланс и имена маркеров, отсутствие `__*__`, композиция `plain`/`minimal`/`full` в памяти, проверка состава по фичам; ничего не создаёт в целевом каталоге.
 
@@ -373,12 +370,12 @@ aspnet_project_generator/
 `Program.cs` (порядок обязателен):
 
 1. `var dataDir = Path.Combine(builder.Environment.ContentRootPath, "App_Data"); Directory.CreateDirectory(dataDir);`
-2. `AddRazorPages()`, `AddDbContext<AppDbContext>(o => o.UseSqlite($"Data Source={Path.Combine(dataDir, "app.db")}"))`.
+2. `AddRazorPages()`, `AddDbContext<AppDbContext>(o => o.UseSqlite(connectionString))`, где строка берётся из `ConnectionStrings:Default`, а относительный `Data Source` превращается в абсолютный от `ContentRootPath` (через `SqliteConnectionStringBuilder`).
 3. DataProtection: `PersistKeysToFileSystem(Path.Combine(dataDir, "keys"))` + `SetApplicationName("__PROJECT_NAME__")`.
 4. Identity (маркеры режимов) + явные `PasswordOptions` (§8.3) + `ConfigureApplicationCookie` с `LoginPath`/`AccessDeniedPath`/`SlidingExpiration` и `OnRedirectToLogin` → 401 для `/api/*`.
 5. `AddStatelessCaptcha(...)`, `AddScoped<ICaptchaService, CaptchaService>()`, `AddSingleton<IEmailSender<ApplicationUser>, DevEmailSender>()`.
 6. `app.UseStatusCodePagesWithReExecute("/Error", "?code={0}")`, `app.UseStaticFiles()`, `app.UseRouting()`, `app.UseAuthentication()`, `app.UseAuthorization()`, `app.MapRazorPages()`, `app.MapCaptchaEndpoints()`, маркер `api` → `app.MapApiEndpoints()`.
-7. `if (args.Contains("--seed-admin")) { await app.MigrateAndSeedAsync(); return; }` **до** `app.Run()`. В Development — `db.Database.Migrate()` при старте.
+7. `if (args.Contains("--seed-admin")) { await app.MigrateAndSeedAsync(); return; }` и `if (args.Contains("--send-test-email")) { await app.SendTestEmailAsync(адрес); return; }` **до** `app.Run()`. В Development — `db.Database.Migrate()` при старте; служебные команды Kestrel не запускают.
 8. `public partial class Program { }` в конце файла (для `WebApplicationFactory`).
 
 `UseStaticFiles()`, а не `MapStaticAssets()` — предсказуемо на всех поддерживаемых TFM; fingerprinting в стартере не нужен. Для Razor включён `WebEncoderOptions` с `UnicodeRanges.All`: русский текст остаётся читаемым, а не превращается в `&#x...;`. Для Identity нужен пакет `Microsoft.AspNetCore.Identity.EntityFrameworkCore` (он не входит в shared framework).
@@ -389,7 +386,7 @@ Layout: `_Layout.cshtml` + `_Header`, `_NavLinks`, `_Footer`, `_Favicons` (favic
 
 Статика: перенести из репозитория-аналога (`scaffold/src/static/`) — `bootstrap/icons`, `bootstrap/js/bootstrap.bundle.min.js`, `htmx`, `fonts` (Roboto + bootstrap-icons), `img` (логотип/favicon), `css/main.css`, `scss/*`; добавить `THIRD-PARTY-NOTICES.md` и LICENSE-файлы библиотек.
 
-`Data/AppDbContext.cs` + `ApplicationUser.cs` (базовая форма), `Data/DbSeeder.cs` (роль `Administrator`, админ из `App:SeedAdmin:*`, идемпотентно).
+`Data/AppDbContext.cs` + `ApplicationUser.cs` (базовая форма), `Data/DbSeeder.cs` (роль `Administrator`, админ из `App:SeedAdmin:*`, идемпотентно, плюс `ApplyMigrationsAsync` и `SendTestEmailAsync`), `Data/Migrations/*` — готовая миграция `InitialCreate` и снапшот модели для каждого режима auth (копируются из `scaffold/migrations/<mode>`).
 `Services/DevEmailSender.cs`: `IEmailSender<ApplicationUser>` → консоль + `App_Data/emails/*.eml` (путь от `ContentRootPath`).
 `appsettings*.json`: `ConnectionStrings:Default` (относительный путь, но код переопределяет его на абсолютный), `App:SiteName`, `App:SeedAdmin:*` (без пароля), логирование; `appsettings.Development.json` — dev-почта, `DetailedErrors`, логи EF.
 `Properties/launchSettings.json`: только http, `http://127.0.0.1:8000`, `launchBrowser=false`.
@@ -471,7 +468,7 @@ xUnit + `WebApplicationFactory<Program>` (`public partial class Program`), от�
 | `DataProtection` (путь ключей) | код + `App_Data/keys` | нет |
 | `Logging`, `DetailedErrors` | `appsettings*.json` | нет |
 
-- `.csproj` содержит `UserSecretsId` (создаётся `dotnet user-secrets init`).
+- `.csproj` содержит `UserSecretsId`, подставленный генератором (`__USER_SECRETS_ID__`); `dotnet user-secrets init` не требуется.
 - `Captcha:SharedKey` **не используется**: `AddStatelessCaptcha` шифрует токен через DataProtection; shared-key режим не включаем.
 - `App_Data/` в `.gitignore` (БД, ключи DataProtection, письма, аватары).
 - DataProtection: `PersistKeysToFileSystem(Path.Combine(ContentRootPath, "App_Data", "keys"))`, `SetApplicationName(<Project>)` — обязательное условие работы stateless-капчи после рестарта.
@@ -482,8 +479,17 @@ xUnit + `WebApplicationFactory<Program>` (`public partial class Program`), от�
 
 - все несекретные ключи есть в `appsettings.json`/`appsettings.Development.json`;
 - отсутствие `App:SeedAdmin:*` не мешает старту (сид — отдельная команда);
-- README содержит готовые команды `dotnet user-secrets set` и предупреждение, что секреты не переносятся между машинами;
+- README объясняет ключи `App:SeedAdmin:*`, переменные окружения `App__SeedAdmin__*` и то, что user-secrets не переносятся между машинами (и подключаются только в Development);
 - БД создаётся миграциями в Development при старте.
+
+### 12.3 Служебные команды приложения
+
+| Команда | Действие |
+|---|---|
+| `dotnet run --project src/<Project> -- --seed-admin` | применить миграции, создать роль `Administrator` и админа, выйти с кодом 0; повторный запуск безопасен |
+| `dotnet run --project src/<Project> -- --send-test-email <адрес>` | записать письмо в `App_Data/emails/*.eml`, проверить dev-почту без SMTP, выйти |
+
+Обе команды не поднимают Kestrel. Креды сида читаются из user-secrets (только Development) или переменных окружения `App__SeedAdmin__*`.
 
 ---
 
@@ -507,7 +513,9 @@ xUnit + `WebApplicationFactory<Program>` (`public partial class Program`), от�
 
 **Unit (`Apg.Tests`):** транслитерация/`PascalCase`/валидация имён и резервированных слов; резолв пресетов, дефолт `standard`, конфликт `plain` + фичи (exit 2), игнор `--auth` для `plain`; парсер args (включая `--no-*`, `--yes`, `--no-admin`); резолв фич/auth; политика паролей; обработчик маркеров (три синтаксиса, вложенность, чужое закрытие, неизвестное имя → ошибка); плейсхолдеры; `ReadmeBuilder`; генерация `global.json`/`Directory.*.props`; exit codes.
 
-**Integration (`Apg.IntegrationTests`):** нон-интерактивная генерация (`--name`, `--yes`, `APG_ADMIN_PASSWORD`) в temp. Матрица — сокращённая: `plain`, `minimal/custom`, `full/identity` на каждой ОС; остальные комбинации — рендер-тест без сборки. Для каждой: `dotnet build`, `dotnet test` при `tests`, старт на свободном порту с `ASPNETCORE_URLS`, `GET /`=200, `/api/health`=200, `/api/me`=401, `/account/login`=200; отсутствие плейсхолдеров; отсутствие файлов выключенных фич и запрещённых файлов (`jquery`, `site.css`, `Privacy`); `dotnet ef database update` не требуется (миграции уже применены сидером).
+**Integration (`Apg.IntegrationTests`):** нон-интерактивная генерация (`--name`, `--yes`, `APG_ADMIN_PASSWORD`) в temp. Матрица — сокращённая: `plain`, `minimal/custom`, `minimal/identity`, `full/custom`; остальные комбинации — рендер-тест без сборки. Для каждой: `dotnet build`, `dotnet test` при `tests`, старт на свободном порту с `ASPNETCORE_URLS`, `GET /`=200, `/captcha-image`=200 при auth; отсутствие плейсхолдеров; отсутствие файлов выключенных фич и запрещённых файлов (`jquery`, `site.css`, `Privacy`).
+
+**Integration, данные (`DataAndAdminTests`):** генерация с админом создаёт `App_Data/app.db`; в `AspNetUsers` есть подтверждённый пользователь с хэшем пароля и ролью `Administrator`; повторный `--seed-admin` без env работает из user-secrets и не плодит дубликатов; `--send-test-email` пишет `.eml` в `App_Data/emails`; после удаления базы старт в Development применяет миграции заново.
 
 **Self-test:** целостность `scaffold.zip`; наличие ключевых файлов и ассетов (CSS/JS/шрифты/favicon); баланс и имена маркеров; отсутствие `__*__`; рендер scaffold во temp со всеми фичами и проверка состава (файлы включённых фич есть, выключенных — нет); отсутствие jQuery; `--self-test` не пишет в целевой каталог и возвращает 0.
 
@@ -544,7 +552,7 @@ xUnit + `WebApplicationFactory<Program>` (`public partial class Program`), от�
 | **5. Фичи** | `api`, `chartjs`, `tests`, `format`; README по фичам | `--preset full` проходит `dotnet test`, `/api/*` и диаграмма работают |
 | **6. Релиз** | `--self-test`, упаковка, docs, матрица проверок, `--no-color` | `apg --self-test` = 0; пакет ставится глобально; документация полная |
 
-Статус: фазы 0–2 закрыты. Каркас уже содержит фичи `api`, `chartjs`, `tests`, `format` и оба режима auth на уровне данных/Program.cs; фазы 3–5 доводят миграции, страницы и сценарии тестов.
+Статус: фазы 0–3 закрыты: работают `plain`/`minimal`/`standard`/`chartjs`/`full`, миграции и сид администратора. Дальше — страницы авторизации (фаза 4) и расширенные сценарии тестов/README по фичам (фаза 5).
 
 Оценка: **20–30 рабочих дней** для одного разработчика; критический путь — фаза 4 (два режима с разными моделями данных, 9 страниц × 2, письма, капча). Фазы 0–3 дают рабочий `plain`/`minimal` примерно к 10–12-му дню.
 
