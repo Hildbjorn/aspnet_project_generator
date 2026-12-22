@@ -27,4 +27,26 @@ public sealed class SmokeTests(WebApplicationFactory<Program> factory)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Contains("Страница не существует", await response.Content.ReadAsStringAsync());
     }
+
+// # feature:chartjs
+    [Fact]
+    public async Task Chart_is_connected_and_assets_are_served()
+    {
+        using var client = factory.CreateClient();
+
+        using var home = await client.GetAsync("/");
+        Assert.Contains("chartjs-speed", await home.Content.ReadAsStringAsync());
+
+        foreach (var asset in new[]
+                 {
+                     "/js/chartjs-init.js",
+                     "/lib/chartjs/chart.umd.min.js",
+                     "/css/chartjs.css",
+                 })
+        {
+            using var response = await client.GetAsync(asset);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+    }
+// # /feature:chartjs
 }

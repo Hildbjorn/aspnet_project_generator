@@ -268,6 +268,21 @@ public class ProjectComposerTests
     }
 
     [Fact]
+    public void Tests_follow_enabled_features()
+    {
+        var full = Compose(Options(Preset.Full));
+
+        Assert.Contains("chartjs-speed", Text(full, "src/MyShop.Tests/SmokeTests.cs"));
+        Assert.Contains("api/health", Text(full, "src/MyShop.Tests/ApiTests.cs"));
+
+        // Без фичи chartjs тест графиков не попадает в набор.
+        var testsOnly = Compose(
+            Options(Preset.Minimal, features: new HashSet<Feature> { Feature.Tests }));
+
+        Assert.DoesNotContain("chartjs", Text(testsOnly, "src/MyShop.Tests/SmokeTests.cs"));
+    }
+
+    [Fact]
     public void Tests_project_uses_project_reference_and_no_versions()
     {
         var project = Compose(Options(Preset.Full));
