@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>__ROOT_NAMESPACE__</RootNamespace>
+  </PropertyGroup>
+
+</Project>

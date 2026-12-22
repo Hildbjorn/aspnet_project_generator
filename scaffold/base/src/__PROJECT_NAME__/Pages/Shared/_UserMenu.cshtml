@@ -1,0 +1,63 @@
+<ul class="navbar-nav align-items-xl-center mt-4 mt-xl-0">
+  @if (User.Identity?.IsAuthenticated == true)
+  {
+    <li class="nav-item dropdown">
+      <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
+        <i class="bi bi-person-lines-fill fs-4 me-2"></i>
+        <span class="d-inline-block d-xl-none text-light">Меню пользователя</span>
+      </a>
+
+      <ul class="dropdown-menu dropdown-menu-lg-end">
+        <li>
+          <a class="dropdown-item" href="/account/profile" title="@User.Identity.Name">
+            <i class="bi bi-person-workspace me-2"></i>Профиль
+          </a>
+        </li>
+
+        @if (User.IsInRole("Administrator"))
+        {
+          <li><hr class="dropdown-divider" /></li>
+          <li>
+            <a class="dropdown-item" href="/account/users">
+              <b><i class="bi bi-people me-2"></i>Все пользователи</b>
+            </a>
+          </li>
+        }
+
+        <li><hr class="dropdown-divider" /></li>
+        <li>
+          <form id="logout-form" method="post" action="/account/logout">
+            @Html.AntiForgeryToken()
+            <button class="dropdown-item" type="submit">
+              <i class="bi bi-box-arrow-right me-2"></i>Выход
+            </button>
+          </form>
+        </li>
+      </ul>
+    </li>
+  }
+  else
+  {
+    <li>
+      <div class="d-flex align-self-end align-items-center">
+        <a
+          class="btn btn-sm btn-link text-light me-3"
+          href="/account/login"
+          aria-label="Вход"
+          title="Вход"
+        >
+          <i class="bi bi-box-arrow-in-right fs-5 px-1"></i>
+        </a>
+
+        <a
+          class="btn btn-sm btn-link text-light"
+          href="/account/signup"
+          aria-label="Регистрация"
+          title="Регистрация"
+        >
+          <i class="bi bi-key fs-5 px-1"></i>
+        </a>
+      </div>
+    </li>
+  }
+</ul>

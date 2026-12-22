@@ -1,0 +1,786 @@
+// Лендинг главной страницы: hero, «О шаблоне», «Стек технологий», подвал
+
+// ============================== ОБЩИЕ БЛОКИ =================================
+
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+}
+
+.section-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.5rem;
+    color: $link;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.section-title {
+    margin-bottom: 0.75rem;
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    line-height: 1.2;
+}
+
+.section-text {
+    max-width: 62ch;
+    margin-bottom: 0.75rem;
+    color: var(--bs-secondary-color);
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+#hero,
+#about,
+#stack {
+    code {
+        padding: 0.1em 0.35em;
+        border-radius: 0.3rem;
+        background-color: rgba($primary, 0.07);
+        color: $primary;
+        font-size: 0.85em;
+    }
+}
+
+// ================================== HERO ====================================
+
+#hero.hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: calc(100vh - #{$header_height});
+    min-height: calc(100svh - #{$header_height});
+    padding: clamp(1.75rem, 5vh, 3.5rem) 0 clamp(1.5rem, 4vh, 2.75rem);
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 12% 12%, rgba($info, 0.35), transparent 55%),
+        radial-gradient(circle at 88% 8%, rgba(46, 204, 113, 0.16), transparent 50%),
+        linear-gradient(140deg, #22303f 0%, $primary 55%, #1b2733 100%);
+    color: $light;
+    scroll-margin-top: 0;
+
+    // Перебиваем глобальный цвет заголовков и текста
+    h1,
+    p,
+    dl,
+    dt,
+    dd,
+    li,
+    span,
+    code,
+    pre {
+        color: inherit;
+    }
+
+    h1,
+    p,
+    ul,
+    dl {
+        position: relative;
+    }
+
+    .container {
+        position: relative;
+        z-index: 1;
+    }
+
+    code {
+        background-color: rgba($light, 0.12);
+        color: inherit;
+    }
+}
+
+.hero__glow {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    pointer-events: none;
+
+    &--blue {
+        top: -180px;
+        left: -120px;
+        width: 440px;
+        height: 440px;
+        background-color: rgba($info, 0.4);
+    }
+
+    &--mint {
+        right: -120px;
+        bottom: -200px;
+        width: 380px;
+        height: 380px;
+        background-color: rgba(46, 204, 113, 0.28);
+    }
+}
+
+.hero__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.6rem;
+    padding: 0.2rem 0.7rem;
+    border: 1px solid rgba($light, 0.22);
+    border-radius: 999px;
+    background-color: rgba($light, 0.07);
+    color: rgba($light, 0.85);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+}
+
+.hero__title {
+    margin-bottom: 0.65rem;
+    font-size: clamp(1.85rem, 4.4vw, 3.1rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+}
+
+.hero__lead {
+    max-width: 52ch;
+    margin-bottom: 1.1rem;
+    color: rgba($light, 0.78);
+    font-size: clamp(0.95rem, 1.7vw, 1.1rem);
+    line-height: 1.6;
+}
+
+.hero__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.25rem 0.65rem;
+        border: 1px solid rgba($light, 0.16);
+        border-radius: 0.5rem;
+        background-color: rgba($light, 0.05);
+        color: rgba($light, 0.9);
+        font-size: 0.78rem;
+        font-weight: 500;
+    }
+
+    i {
+        color: #7fd1a3;
+    }
+}
+
+.hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+
+    .btn {
+        padding: 0.55rem 1.15rem;
+        border-radius: 0.6rem;
+        font-weight: 500;
+    }
+
+    // Кнопка на тёмном фоне: белая заливка вместо фирменного primary
+    .btn-primary {
+        --bs-btn-bg: #{$light};
+        --bs-btn-border-color: #{$light};
+        --bs-btn-color: #{$primary};
+        --bs-btn-hover-bg: #ffffff;
+        --bs-btn-hover-border-color: #ffffff;
+        --bs-btn-hover-color: #{$primary};
+        --bs-btn-active-bg: #e9edf1;
+        --bs-btn-active-border-color: #e9edf1;
+        --bs-btn-active-color: #{$primary};
+        --bs-btn-focus-shadow-rgb: 248, 249, 250;
+
+        font-weight: 600;
+    }
+}
+
+.hero__more {
+    margin-left: 0.25rem;
+    padding-inline: 0.5rem;
+    color: rgba($light, 0.72) !important;
+    font-size: 0.9rem;
+    text-decoration: none;
+
+    &:hover,
+    &:focus {
+        color: $light !important;
+    }
+}
+
+// Терминал с примером запуска
+.hero__terminal {
+    overflow: hidden;
+    border: 1px solid rgba($light, 0.14);
+    border-radius: 0.9rem;
+    background-color: rgba(10, 18, 26, 0.55);
+    box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+
+.hero__terminal-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.85rem;
+    border-bottom: 1px solid rgba($light, 0.1);
+    background-color: rgba($light, 0.05);
+}
+
+.hero__dots {
+    display: inline-flex;
+    gap: 0.3rem;
+
+    i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background-color: rgba($light, 0.35);
+
+        &:nth-child(1) {
+            background-color: #ff6058;
+        }
+
+        &:nth-child(2) {
+            background-color: #ffbd2e;
+        }
+
+        &:nth-child(3) {
+            background-color: #28c940;
+        }
+    }
+}
+
+.hero__terminal-title {
+    color: rgba($light, 0.55);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+}
+
+.hero__terminal-body {
+    margin: 0;
+    padding: 0.9rem 1.1rem 1.1rem;
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    font-size: clamp(0.72rem, 1.4vw, 0.82rem);
+    line-height: 1.85;
+    white-space: pre;
+
+    code {
+        padding: 0;
+        background: none;
+        color: #d7e6f2;
+    }
+}
+
+.hero__prompt {
+    color: #7fd1a3;
+}
+
+.hero__muted {
+    color: rgba($light, 0.55);
+}
+
+.hero__ok {
+    color: #7fd1a3;
+    font-weight: 600;
+}
+
+.hero__accent {
+    color: #6ec1ff;
+}
+
+// Показатели под hero
+.hero__stats {
+    margin: 1.5rem 0 0;
+    padding-top: 1.15rem;
+    border-top: 1px solid rgba($light, 0.12);
+
+    dt {
+        margin-bottom: 0.1rem;
+        font-size: clamp(0.95rem, 1.6vw, 1.1rem);
+        font-weight: 700;
+    }
+
+    dd {
+        margin-bottom: 0.5rem;
+        color: rgba($light, 0.6);
+        font-size: 0.78rem;
+    }
+}
+
+// ================================= ABOUT ====================================
+
+#about {
+    display: flex;
+    align-items: center;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: clamp(2rem, 6vh, 4rem) 0;
+    background-color: var(--bs-body-bg);
+    // Липкое мини-меню перекрывает верх секции при переходе по якорю.
+    scroll-margin-top: 56px;
+
+    > .container {
+        width: 100%;
+    }
+}
+
+.about__steps {
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        gap: 0.75rem;
+        padding: 0.6rem 0;
+        border-top: 1px dashed var(--bs-border-color);
+
+        &:first-child {
+            padding-top: 0;
+            border-top: 0;
+        }
+
+        &:last-child {
+            padding-bottom: 0;
+        }
+    }
+
+    strong {
+        display: block;
+        font-size: 0.92rem;
+        font-weight: 600;
+    }
+
+    p {
+        margin: 0.15rem 0 0;
+        color: var(--bs-secondary-color);
+        font-size: 0.82rem;
+        line-height: 1.5;
+    }
+}
+
+.about__step-num {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background-color: rgba($info, 0.13);
+    color: $link;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.feature-card {
+    height: 100%;
+    padding: 1rem;
+    border: 1px solid var(--bs-border-color-translucent);
+    border-radius: 0.75rem;
+    background-color: var(--bs-body-bg);
+    box-shadow: var(--bs-box-shadow-sm);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+    &:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--bs-box-shadow);
+    }
+
+    h3 {
+        margin: 0.6rem 0 0.35rem;
+        font-size: 0.95rem;
+        font-weight: 600;
+    }
+
+    p {
+        margin: 0;
+        color: var(--bs-secondary-color);
+        font-size: 0.82rem;
+        line-height: 1.5;
+    }
+}
+
+.feature-card__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 0.65rem;
+    background-color: rgba($info, 0.12);
+    color: $link;
+    font-size: 1.1rem;
+}
+
+// ================================== STACK ===================================
+
+#stack {
+    display: flex;
+    align-items: center;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: clamp(2rem, 6vh, 4rem) 0;
+    background-color: var(--bs-tertiary-bg);
+    // Липкое мини-меню перекрывает верх секции при переходе по якорю.
+    scroll-margin-top: 56px;
+
+    > .container {
+        width: 100%;
+    }
+}
+
+.stack__head {
+    max-width: 66ch;
+    margin-bottom: 1.25rem;
+}
+
+.stack__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1rem;
+}
+
+.stack-card {
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--bs-border-color-translucent);
+    border-radius: 0.9rem;
+    background-color: var(--bs-body-bg);
+    box-shadow: var(--bs-box-shadow-sm);
+    scroll-margin-top: 64px;
+}
+
+.stack-card__head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.stack-card__icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 0.7rem;
+    background-color: rgba($primary, 0.08);
+    color: $primary;
+    font-size: 1.15rem;
+}
+
+.stack-card__label {
+    margin: 0 0 0.1rem;
+    color: var(--bs-secondary-color);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.stack-card__title {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.stack-card__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        padding: 0.45rem 0;
+        border-top: 1px dashed var(--bs-border-color);
+
+        &:first-child {
+            padding-top: 0;
+            border-top: 0;
+        }
+
+        &:last-child {
+            padding-bottom: 0;
+        }
+    }
+}
+
+.stack-card__name {
+    display: block;
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.stack-card__desc {
+    display: block;
+    color: var(--bs-secondary-color);
+    font-size: 0.79rem;
+    line-height: 1.5;
+}
+
+// ================================== FOOTER ==================================
+
+.footer {
+    padding: 2rem 0 1rem;
+    background:
+        radial-gradient(circle at 8% 0%, rgba($info, 0.22), transparent 55%),
+        linear-gradient(160deg, #22303f 0%, #1b2733 100%);
+    color: rgba($light, 0.72);
+
+    h2,
+    p,
+    span,
+    dt,
+    dd,
+    li,
+    a {
+        color: inherit;
+    }
+}
+
+.footer__top {
+    padding-bottom: 1.25rem;
+}
+
+.footer__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.7rem;
+    text-decoration: none;
+}
+
+.footer__brand-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.footer__brand-name {
+    color: $light;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.footer__about {
+    max-width: 36ch;
+    margin-bottom: 0.8rem;
+    color: rgba($light, 0.62);
+    font-size: 0.84rem;
+    line-height: 1.6;
+}
+
+.footer__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+
+    span {
+        padding: 0.15rem 0.55rem;
+        border: 1px solid rgba($light, 0.18);
+        border-radius: 999px;
+        color: rgba($light, 0.75);
+        font-size: 0.7rem;
+    }
+}
+
+.footer__title {
+    margin-bottom: 0.65rem;
+    color: rgba($light, 0.5);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.footer__links {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        margin-bottom: 0.35rem;
+    }
+
+    a {
+        display: inline-block;
+        color: rgba($light, 0.75);
+        font-size: 0.85rem;
+        text-decoration: none;
+        transition: color 0.15s ease, transform 0.15s ease;
+
+        &:hover,
+        &:focus {
+            color: $light;
+            transform: translateX(2px);
+        }
+    }
+}
+
+.footer__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 0.9rem;
+    border-top: 1px solid rgba($light, 0.12);
+    color: rgba($light, 0.5);
+    font-size: 0.78rem;
+}
+
+.footer__up {
+    display: inline-flex;
+    align-items: center;
+    color: rgba($light, 0.75);
+    text-decoration: none;
+
+    &:hover,
+    &:focus {
+        color: $light;
+    }
+}
+
+// ============================= АДАПТИВНОСТЬ =================================
+
+@media (max-width: 991.98px) {
+    #hero.hero {
+        padding-top: 1.5rem;
+    }
+
+    .hero__terminal {
+        margin-top: 0.25rem;
+    }
+
+    .hero__stats {
+        margin-top: 1.25rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .hero__actions {
+        .btn {
+            flex: 1 1 auto;
+            justify-content: center;
+        }
+    }
+
+    .hero__actions .hero__more {
+        flex: 0 0 100%;
+        margin-left: 0;
+        text-align: center;
+    }
+}
+
+// Невысокие экраны: уплотняем блоки, чтобы раздел оставался в пределах экрана.
+@media (min-width: 992px) and (max-height: 700px) {
+    #about,
+    #stack {
+        padding-top: 1.25rem;
+        padding-bottom: 1.25rem;
+    }
+
+    #about .section-title,
+    #stack .section-title {
+        margin-bottom: 0.5rem;
+        font-size: 1.5rem;
+    }
+
+    #about .section-text,
+    #stack .section-text {
+        margin-bottom: 0.5rem;
+        font-size: 0.86rem;
+        line-height: 1.45;
+    }
+
+    .about__steps {
+        margin-top: 0.75rem;
+
+        li {
+            padding: 0.4rem 0;
+        }
+
+        p {
+            font-size: 0.76rem;
+        }
+    }
+
+    .feature-card {
+        padding: 0.7rem;
+
+        h3 {
+            margin: 0.4rem 0 0.2rem;
+            font-size: 0.86rem;
+        }
+
+        p {
+            font-size: 0.76rem;
+            line-height: 1.35;
+        }
+    }
+
+    .feature-card__icon {
+        width: 30px;
+        height: 30px;
+        font-size: 0.95rem;
+    }
+
+    .stack__head {
+        margin-bottom: 0.75rem;
+    }
+
+    .stack-card {
+        padding: 0.6rem 0.75rem;
+    }
+
+    .stack-card__head {
+        margin-bottom: 0.4rem;
+        padding-bottom: 0.4rem;
+    }
+
+    .stack-card__icon {
+        width: 34px;
+        height: 34px;
+        font-size: 1rem;
+    }
+
+    .stack-card__title {
+        font-size: 0.92rem;
+    }
+
+    .stack-card__list li {
+        padding: 0.25rem 0;
+    }
+
+    .stack-card__name {
+        font-size: 0.78rem;
+    }
+
+    .stack-card__desc {
+        font-size: 0.7rem;
+        line-height: 1.3;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .feature-card,
+    .footer__links a {
+        transition: none;
+    }
+}

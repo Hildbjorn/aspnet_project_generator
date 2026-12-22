@@ -1,0 +1,19 @@
+.messages {
+    position: fixed !important;
+    max-width: 90%;
+    width: 600px !important;
+    top: 5.5rem;
+    right: $size-3 !important;
+    z-index: 1055;
+
+    .alert_messages {
+        opacity: 0;
+        /* Начальная непрозрачность */
+        transition: opacity 0.5s ease-in-out;
+        /* Плавный переход */
+    }
+
+    .alert_messages.show {
+        opacity: 1;
+    }
+}

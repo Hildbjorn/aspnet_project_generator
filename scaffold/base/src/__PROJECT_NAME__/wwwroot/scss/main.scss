@@ -1,0 +1,27 @@
+// Универсальная заготовка проекта Django
+
+// 1. Абстракции
+@import "abstracts/_colors";
+@import "abstracts/_variables";
+
+// 2. Вендоры
+@import "../bootstrap/scss/bootstrap";
+@import "../bootstrap/icons/bootstrap-icons.css";
+@import "../fonts/fonts";
+
+// 3. Базовые стили
+@import "base/_root";
+@import "base/_typography";
+@import "base/_helpers";
+@import "base/_htmx";
+
+// 4. Компоненты
+@import "components/_header";
+@import "components/_spinner";
+@import "components/_buttons";
+@import "components/_messages";
+@import "components/_forms";
+@import "components/_cards";
+
+// 5. Страницы
+@import "layout/_home";

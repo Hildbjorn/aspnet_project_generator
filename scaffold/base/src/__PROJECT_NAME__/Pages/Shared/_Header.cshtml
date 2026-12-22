@@ -1,0 +1,39 @@
+<header id="header">
+  <nav class="navbar navbar-expand-xl bg-primary w-100">
+    <div class="container">
+      <partial name="_NavbarBrand" />
+
+      <button
+        class="navbar-toggler"
+        type="button"
+        data-bs-toggle="offcanvas"
+        data-bs-target="#offcanvasNavbar"
+        aria-controls="offcanvasNavbar"
+        aria-label="Переключить навигацию"
+      >
+        <i class="bi bi-list fs-2 text-light"></i>
+      </button>
+
+      <div class="offcanvas offcanvas-end bg-primary" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel">
+        <div class="offcanvas-header">
+          <h5 class="offcanvas-title" id="offcanvasNavbarLabel">
+            <partial name="_NavbarBrand" />
+          </h5>
+          <button type="button" class="btn-close fs-2" data-bs-dismiss="offcanvas" aria-label="Закрыть">
+            <i class="bi bi-x"></i>
+          </button>
+        </div>
+
+        <div class="offcanvas-body">
+          <ul class="navbar-nav text-light justify-content-center align-items-start align-items-xl-center flex-grow-1 pe-5 gap-2 gap-xl-4 mb-2 mb-xl-0">
+            <partial name="_NavLinks" />
+          </ul>
+          <partial name="_UserMenu" />
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<partial name="_NavbarMini" />
+<div id="header_plug_mini"></div>

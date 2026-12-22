@@ -1,0 +1,421 @@
+@page
+@using Microsoft.Extensions.Options
+@inject IOptions<AppOptions> AppOptions
+@{
+    ViewData["Title"] = AppOptions.Value.SiteName;
+    var siteName = AppOptions.Value.SiteName;
+}
+
+<section id="hero" class="hero">
+  <span class="hero__glow hero__glow--blue" aria-hidden="true"></span>
+  <span class="hero__glow hero__glow--mint" aria-hidden="true"></span>
+
+  <div class="container position-relative">
+    <div class="row align-items-center g-4 g-lg-5">
+      <div class="col-12 col-lg-7">
+        <p class="hero__eyebrow">
+          <i class="bi bi-stars"></i>
+          Готовая основа для нового проекта
+        </p>
+
+        <h1 class="hero__title">@siteName</h1>
+
+        <p class="hero__lead">
+          ASP.NET Core-проект: база, авторизация, профиль и адаптивный
+          интерфейс уже на месте. Остаётся добавить только свою логику.
+        </p>
+        <ul class="hero__badges">
+          <li><i class="bi bi-filetype-cs"></i>ASP.NET Core</li>
+          <li><i class="bi bi-database"></i>EF Core</li>
+          <li><i class="bi bi-bootstrap"></i>Bootstrap 5</li>
+          <li><i class="bi bi-lightning-charge"></i>HTMX</li>
+          <li><i class="bi bi-palette"></i>SCSS</li>
+          <!-- # feature:chartjs -->
+          <li><i class="bi bi-bar-chart-line"></i>Chart.js</li>
+          <!-- # /feature:chartjs -->
+        </ul>
+
+        <div class="hero__actions">
+          @if (User.Identity?.IsAuthenticated == true)
+          {
+            <a href="/account/profile" class="btn btn-primary">
+              <i class="bi bi-person-workspace me-2"></i>Личный кабинет
+            </a>
+          }
+          else
+          {
+            <a href="/account/login" class="btn btn-primary">
+              <i class="bi bi-box-arrow-in-right me-2"></i>Вход
+            </a>
+            <a href="/account/signup" class="btn btn-outline-light">
+              <i class="bi bi-person-plus me-2"></i>Регистрация
+            </a>
+          }
+          <a href="#stack" class="btn btn-link hero__more">
+            Стек технологий<i class="bi bi-arrow-down-short"></i>
+          </a>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-5">
+        <div
+          class="hero__terminal"
+          role="img"
+          aria-label="Пример запуска генератора в терминале"
+        >
+          <div class="hero__terminal-bar">
+            <span class="hero__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="hero__terminal-title">терминал</span>
+          </div>
+          <pre class="hero__terminal-body"><code><span class="hero__prompt">$</span> dotnet tool install -g Apg.Tool
+<span class="hero__prompt">$</span> apg
+<span class="hero__muted">Имя проекта:</span> MyShop
+<span class="hero__muted">E-mail админа:</span> admin@example.com
+<span class="hero__ok">✓ Проект готов</span>
+<span class="hero__accent">→ http://127.0.0.1:8000</span></code></pre>
+        </div>
+      </div>
+    </div>
+
+    <dl class="hero__stats row">
+      <div class="col-6 col-lg-3">
+        <dt>1 команда</dt>
+        <dd>до рабочего сервера</dd>
+      </div>
+      <div class="col-6 col-lg-3">
+        <dt>4 фичи</dt>
+        <dd>API, графики, тесты, format</dd>
+      </div>
+      <div class="col-6 col-lg-3">
+        <dt>20+ компонентов</dt>
+        <dd>форм, шаблонов и стилей</dd>
+      </div>
+      <div class="col-6 col-lg-3">
+        <dt>0 рутины</dt>
+        <dd>пакеты, миграции и запуск</dd>
+      </div>
+    </dl>
+  </div>
+</section>
+
+<section id="about" class="about">
+  <div class="container">
+    <div class="row g-4 g-lg-5 align-items-start">
+      <div class="col-12 col-lg-5">
+        <p class="section-eyebrow">О шаблоне</p>
+        <h2 class="section-title">Заготовка ASP.NET Core проекта</h2>
+        <p class="section-text">
+          Каждый проект начинается одинаково: решение, пакеты, настройки,
+          авторизация, шаблоны, статика. Шаблон берёт эту рутину на себя.
+        </p>
+        <p class="section-text">
+          Генератор создаёт структуру, подключает EF Core и Identity,
+          собирает проект и запускает сервер — за один запуск.
+        </p>
+
+        <ol class="about__steps">
+          <li>
+            <span class="about__step-num">1</span>
+            <div>
+              <strong>Установите <code>Apg.Tool</code></strong>
+              <p>Одна глобальная команда без ручной настройки окружения.</p>
+            </div>
+          </li>
+          <li>
+            <span class="about__step-num">2</span>
+            <div>
+              <strong>Запустите <code>apg</code></strong>
+              <p>Мастер спросит имя проекта, TFM, пресет и данные админа.</p>
+            </div>
+          </li>
+          <li>
+            <span class="about__step-num">3</span>
+            <div>
+              <strong>Получите готовый проект</strong>
+              <p>Сервер запустится сам, вход и API уже работают.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <div class="col-12 col-lg-7">
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <article class="feature-card">
+              <span class="feature-card__icon"><i class="bi bi-envelope-check"></i></span>
+              <!-- # feature:auth_custom -->
+              <h3>Авторизация по e-mail</h3>
+              <p>Регистрация с подтверждением почты и вход без username.</p>
+              <!-- # /feature:auth_custom -->
+              <!-- # feature:auth_identity -->
+              <h3>Стандартная авторизация</h3>
+              <p>Штатный Identity с входом по username и страницей регистрации.</p>
+              <!-- # /feature:auth_identity -->
+            </article>
+          </div>
+          <div class="col-sm-6">
+            <article class="feature-card">
+              <span class="feature-card__icon"><i class="bi bi-person-badge"></i></span>
+              <h3>Профиль пользователя</h3>
+              <!-- # feature:auth_custom -->
+              <p>Редактирование данных, аватар и просмотр чужих профилей.</p>
+              <!-- # /feature:auth_custom -->
+              <!-- # feature:auth_identity -->
+              <p>Страница профиля с редактированием имени, почты и логина.</p>
+              <!-- # /feature:auth_identity -->
+            </article>
+          </div>
+          <div class="col-sm-6">
+            <article class="feature-card">
+              <span class="feature-card__icon"><i class="bi bi-sliders2"></i></span>
+              <h3>Администрирование</h3>
+              <p>Роль Administrator и список пользователей доступны сразу.</p>
+            </article>
+          </div>
+          <div class="col-sm-6">
+            <article class="feature-card">
+              <span class="feature-card__icon"><i class="bi bi-phone"></i></span>
+              <h3>Адаптивный интерфейс</h3>
+              <p>Bootstrap 5, offcanvas-меню и аккуратная тёмная шапка.</p>
+            </article>
+          </div>
+          <div class="col-sm-6">
+            <article class="feature-card">
+              <span class="feature-card__icon"><i class="bi bi-lightning-charge"></i></span>
+              <h3>HTMX и модальные окна</h3>
+              <p>Формы входа и регистрации открываются без перезагрузки.</p>
+            </article>
+          </div>
+          <div class="col-sm-6">
+            <article class="feature-card">
+              <span class="feature-card__icon"><i class="bi bi-gear"></i></span>
+              <h3>Настройки вне кода</h3>
+              <p>Название сайта, почта и база — в appsettings и user-secrets.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="stack" class="stack">
+  <div class="container">
+    <div class="stack__head">
+      <p class="section-eyebrow">Стек технологий</p>
+      <h2 class="section-title">То, что уже подключено и настроено</h2>
+      <p class="section-text">
+        Никакой сборки с нуля: версии пакетов зафиксированы в
+        <code>Directory.Packages.props</code>, стили собраны через SCSS,
+        а фронтенд работает без отдельного JavaScript-фреймворка.
+      </p>
+    </div>
+
+    <div class="stack__grid">
+      <article id="stack-backend" class="stack-card">
+        <header class="stack-card__head">
+          <span class="stack-card__icon"><i class="bi bi-server"></i></span>
+          <div>
+            <p class="stack-card__label">Backend</p>
+            <h3 class="stack-card__title">.NET и ASP.NET Core</h3>
+          </div>
+        </header>
+
+        <ul class="stack-card__list">
+          <li>
+            <span class="stack-card__name">ASP.NET Core</span>
+            <span class="stack-card__desc">
+              Razor Pages, маршрутизация и middleware — ядро проекта.
+            </span>
+          </li>
+          <li>
+            <span class="stack-card__name">EF Core + SQLite</span>
+            <span class="stack-card__desc">
+              База и ключи Data Protection лежат в <code>App_Data/</code>.
+            </span>
+          </li>
+          <li>
+            <span class="stack-card__name">ASP.NET Core Identity</span>
+            <span class="stack-card__desc">
+              Пользователи, роли, подтверждение почты и сброс пароля.
+            </span>
+          </li>
+          <li>
+            <span class="stack-card__name">Edi.Captcha</span>
+            <span class="stack-card__desc">
+              Stateless-капча на регистрации, без серверной сессии.
+            </span>
+          </li>
+          <!-- # feature:api -->
+          <li>
+            <span class="stack-card__name">Minimal API</span>
+            <span class="stack-card__desc">
+              <code>/api/health</code> и профиль текущего пользователя в <code>/api/me</code>.
+            </span>
+          </li>
+          <!-- # /feature:api -->
+        </ul>
+      </article>
+
+      <article id="stack-frontend" class="stack-card">
+        <header class="stack-card__head">
+          <span class="stack-card__icon"><i class="bi bi-window-stack"></i></span>
+          <div>
+            <p class="stack-card__label">Frontend</p>
+            <h3 class="stack-card__title">Bootstrap, HTMX и SCSS</h3>
+          </div>
+        </header>
+
+        <ul class="stack-card__list">
+          <li>
+            <span class="stack-card__name">Bootstrap 5</span>
+            <span class="stack-card__desc">
+              Сетка, navbar, offcanvas, модальные окна и формы.
+            </span>
+          </li>
+          <li>
+            <span class="stack-card__name">Bootstrap Icons</span>
+            <span class="stack-card__desc">
+              Единый набор иконок во всём интерфейсе.
+            </span>
+          </li>
+          <li>
+            <span class="stack-card__name">HTMX</span>
+            <span class="stack-card__desc">
+              Частичные обновления страницы без перезагрузки.
+            </span>
+          </li>
+          <li>
+            <span class="stack-card__name">SCSS</span>
+            <span class="stack-card__desc">
+              Переменные, партиалы и компиляция в один <code>main.css</code>.
+            </span>
+          </li>
+          <!-- # feature:chartjs -->
+          <li>
+            <span class="stack-card__name">Chart.js</span>
+            <span class="stack-card__desc">
+              Диаграммы на локальном файле, без обращений к CDN.
+            </span>
+          </li>
+          <!-- # /feature:chartjs -->
+        </ul>
+      </article>
+
+      <article id="stack-infra" class="stack-card">
+        <header class="stack-card__head">
+          <span class="stack-card__icon"><i class="bi bi-box-seam"></i></span>
+          <div>
+            <p class="stack-card__label">Инфраструктура</p>
+            <h3 class="stack-card__title">Запуск и окружение</h3>
+          </div>
+        </header>
+
+        <ul class="stack-card__list">
+          <li>
+            <span class="stack-card__name">apg</span>
+            <span class="stack-card__desc">
+              Один глобальный инструмент для Windows, Linux и macOS.
+            </span>
+          </li>
+          <li>
+            <span class="stack-card__name">Central Package Management</span>
+            <span class="stack-card__desc">
+              Версии пакетов в одном <code>Directory.Packages.props</code>.
+            </span>
+          </li>
+          <li>
+            <span class="stack-card__name">Миграции и администратор</span>
+            <span class="stack-card__desc">
+              Создаются при генерации, идемпотентно.
+            </span>
+          </li>
+          <li>
+            <span class="stack-card__name">user-secrets</span>
+            <span class="stack-card__desc">
+              Пароль администратора не попадает в репозиторий.
+            </span>
+          </li>
+          <li>
+            <span class="stack-card__name">dotnet watch</span>
+            <span class="stack-card__desc">
+              Сервер стартует сразу и открывает браузер.
+            </span>
+          </li>
+          <!-- # feature:tests -->
+          <li>
+            <span class="stack-card__name">Тесты</span>
+            <span class="stack-card__desc">
+              Smoke-тесты главной и API: <code>dotnet test</code>.
+            </span>
+          </li>
+          <!-- # /feature:tests -->
+          <!-- # feature:format -->
+          <li>
+            <span class="stack-card__name">dotnet format</span>
+            <span class="stack-card__desc">
+              Анализаторы и стиль кода с готовым <code>.editorconfig</code>.
+            </span>
+          </li>
+          <!-- # /feature:format -->
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- # feature:chartjs -->
+<section id="chartjs" class="chartjs-section">
+  <div class="container">
+    <div class="chartjs-section__head">
+      <p class="section-eyebrow">Скорость запуска</p>
+      <h2 class="section-title">Сколько времени экономит генератор</h2>
+      <p class="section-text">
+        Развернуть ASP.NET Core-проект вручную — это решение, пакеты,
+        настройки, авторизация, миграции и первый запуск. Ниже — сколько
+        занимает каждый шаг без генератора и с ним.
+      </p>
+    </div>
+
+    <div class="chartjs-section__stats">
+      <div class="chartjs-stat">
+        <span class="chartjs-stat__label">Вручную</span>
+        <span class="chartjs-stat__value">≈ 8 ч</span>
+        <span class="chartjs-stat__note">от пустой папки до первого входа</span>
+      </div>
+      <div class="chartjs-stat">
+        <span class="chartjs-stat__label">С генератором</span>
+        <span class="chartjs-stat__value">≈ 3 мин</span>
+        <span class="chartjs-stat__note">одна команда и несколько ответов</span>
+      </div>
+      <div class="chartjs-stat chartjs-stat--accent">
+        <span class="chartjs-stat__label">Экономия</span>
+        <span class="chartjs-stat__value">≈ 8 ч</span>
+        <span class="chartjs-stat__note">столько рутины снимает генератор</span>
+      </div>
+    </div>
+
+    <div class="chartjs-section__panel">
+      <div class="chartjs-section__panel-head">
+        <h3 class="chartjs-section__panel-title">
+          Сэкономленное время по шагам, часы
+        </h3>
+        <p class="chartjs-section__panel-text">
+          Чем длиннее полоса, тем больше рутины снимает генератор.
+          Наведите курсор на полосу, чтобы увидеть оба варианта.
+          Данные демонстрационные — замените их на свои
+          в <code>wwwroot/js/chartjs-init.js</code>.
+        </p>
+      </div>
+
+      <div class="chartjs-section__canvas">
+        <canvas
+          id="chartjs-speed"
+          role="img"
+          aria-label="Сравнение времени развёртывания ASP.NET Core-проекта вручную и с генератором"
+        ></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- # /feature:chartjs -->

@@ -1,0 +1,25 @@
+## Сборка
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+*.user
+*.suo
+
+## IDE
+.vs/
+.idea/
+.vscode/
+
+## Секреты
+appsettings.Local.json
+.env
+.env.*
+
+## Тесты
+TestResults/
+
+## ОС
+.DS_Store
+Thumbs.db

@@ -1,0 +1,21 @@
+html {
+    height: 100%;
+    overflow: auto;
+    scrollbar-width: none; // Подумайте о доступности: лучше скрывать точечно через класс .no-scrollbar
+
+    &::-webkit-scrollbar {
+        width: 0;
+        background: transparent;
+    }
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 100vh;
+    margin: 0;
+    font: 100% $font-stack;
+    font-weight: 300;
+    // Цвета текста наследуются, не нужно дублировать для всех тегов
+}

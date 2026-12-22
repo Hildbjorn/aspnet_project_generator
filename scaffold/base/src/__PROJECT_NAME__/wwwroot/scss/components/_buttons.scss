@@ -1,0 +1,20 @@
+.btn-danger,
+.btn-success,
+.btn-info,
+.btn-warning {
+    color: $light;
+
+    &:hover,
+    &:active {
+        color: $light !important;
+    }
+}
+
+.btn-outline-primary,
+.btn-outline-danger {
+
+    &:hover,
+    &:active {
+        color: $light !important;
+    }
+}

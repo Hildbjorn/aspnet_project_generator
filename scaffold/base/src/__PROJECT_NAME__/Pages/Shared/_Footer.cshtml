@@ -1,0 +1,89 @@
+@using Microsoft.Extensions.Options
+@inject IOptions<AppOptions> AppOptions
+@{
+    var siteName = AppOptions.Value.SiteName;
+}
+
+<footer class="footer mt-auto">
+  <div class="container">
+    <div class="row g-4 footer__top">
+      <div class="col-12 col-lg-4">
+        <a class="footer__brand" href="/#hero">
+          <img
+            class="footer__brand-logo"
+            src="~/img/logo.png"
+            alt="@siteName"
+            width="36"
+            height="36"
+          />
+          <span class="footer__brand-name">@siteName</span>
+        </a>
+        <p class="footer__about">
+          Заготовка ASP.NET Core проекта: база, авторизация, профиль и
+          адаптивный интерфейс готовы к работе с первого запуска.
+        </p>
+        <div class="footer__badges">
+          <span>ASP.NET Core</span>
+          <span>EF Core</span>
+          <span>Bootstrap 5</span>
+          <span>HTMX</span>
+          <span>SCSS</span>
+          <!-- # feature:chartjs -->
+          <span>Chart.js</span>
+          <!-- # /feature:chartjs -->
+        </div>
+      </div>
+
+      <div class="col-6 col-lg-2">
+        <h2 class="footer__title">Разделы</h2>
+        <ul class="footer__links">
+          <li><a href="/#hero">Главная</a></li>
+          <li><a href="/#about">О шаблоне</a></li>
+          <li><a href="/#stack">Стек технологий</a></li>
+          <!-- # feature:chartjs -->
+          <li><a href="/#chartjs">Скорость запуска</a></li>
+          <!-- # /feature:chartjs -->
+        </ul>
+      </div>
+      <div class="col-6 col-lg-3">
+        <h2 class="footer__title">Стек</h2>
+        <ul class="footer__links">
+          <li><a href="/#stack-backend">Backend</a></li>
+          <li><a href="/#stack-frontend">Frontend</a></li>
+          <li><a href="/#stack-infra">Инфраструктура</a></li>
+        </ul>
+      </div>
+
+      <div class="col-12 col-lg-3">
+        <h2 class="footer__title">Аккаунт</h2>
+        <ul class="footer__links">
+          @if (User.Identity?.IsAuthenticated == true)
+          {
+            <li><a href="/account/profile">Личный кабинет</a></li>
+            @if (User.IsInRole("Administrator"))
+            {
+              <li><a href="/account/users">Все пользователи</a></li>
+            }
+          }
+          else
+          {
+            <li><a href="/account/login">Вход</a></li>
+            <li><a href="/account/signup">Регистрация</a></li>
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span class="footer__copy">
+        &copy; @DateTime.Now.Year @siteName
+      </span>
+      <span class="footer__note">
+        Собрано на ASP.NET Core и Bootstrap 5
+      </span>
+      <a class="footer__up" href="#hero">
+        Наверх<i class="bi bi-arrow-up-short"></i>
+      </a>
+    </div>
+  </div>
+</footer>

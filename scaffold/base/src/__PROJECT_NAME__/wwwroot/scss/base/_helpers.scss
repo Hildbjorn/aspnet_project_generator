@@ -1,0 +1,123 @@
+.no-pointer {
+    cursor: default !important;
+}
+
+.fs-7 {
+    font-size: 0.75rem !important;
+}
+
+.fs-8 {
+    font-size: 0.5rem !important;
+}
+
+.text-justify {
+    text-align: justify;
+}
+
+.w-adaptive-75 {
+    width: 75% !important;
+}
+
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    .w-adaptive-75 {
+        width: 50% !important;
+    }
+}
+
+.w-adaptive-25 {
+    width: 25% !important;
+}
+
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    .w-adaptive-25 {
+        width: 50% !important;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .w-adaptive-25 {
+        width: 100% !important;
+    }
+}
+
+.skip-link {
+    position: absolute;
+    top: -40px;
+    left: 0;
+    background: #000;
+    color: white;
+    padding: 8px;
+    z-index: 100;
+
+    &:focus {
+        top: 0;
+    }
+}
+
+.field_hidden {
+    display: none;
+}
+
+.no-resize {
+    resize: none;
+}
+
+.auto-scroll {
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+    font-size: small;
+    max-width: 100%;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+
+    &::-webkit-scrollbar {
+        width: 0;
+        background: transparent;
+    }
+
+    // Все дочерние элементы не должны растягивать контейнер
+    * {
+        max-width: 100%;
+    }
+
+    pre,
+    code {
+        white-space: pre-wrap;
+        word-break: break-all;
+    }
+
+    table {
+        display: block;
+        overflow-x: auto;
+    }
+}
+
+.img-container {
+    height: 100%;
+    overflow: hidden;
+}
+
+body.modal-open {
+    overflow: hidden !important;
+    padding-right: var(--bs-body-padding-right, 0) !important;
+}
+
+#largeModal .modal-content {
+    max-height: calc(100vh - 3.5rem);
+    overflow: hidden;
+}
+
+#largeModal .modal-content > form {
+    min-height: 0;
+}
+
+#largeModal .modal-body {
+    min-height: 0;
+    overscroll-behavior: contain;
+}
+
+#largeModal .modal-header,
+#largeModal .modal-footer {
+    flex-shrink: 0;
+}

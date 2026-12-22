@@ -1,0 +1,17 @@
+@using Microsoft.Extensions.Options
+@inject IOptions<AppOptions> AppOptions
+@{
+    var siteName = AppOptions.Value.SiteName;
+}
+
+<a class="navbar-brand flex-nowrap" href="/">
+  <img
+    id="navbar_brand_logo"
+    class="rounded-circle flex-shrink-0"
+    src="~/img/logo.png"
+    alt="@siteName"
+    width="42"
+    height="42"
+  />
+  <span class="mx-3 fs-4 fw-bold">@siteName</span>
+</a>
