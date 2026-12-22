@@ -405,20 +405,20 @@ public class OptionsResolverTests
         string? adminEmail = null,
         string? adminUsername = null,
         IReadOnlyDictionary<Feature, bool>? features = null) => new()
-    {
-        Name = name,
-        Preset = preset,
-        Auth = auth,
-        Framework = framework,
-        Port = port,
-        NoAdmin = noAdmin,
-        NoRunServer = noRun,
-        NoBrowser = noBrowser,
-        NoGlobalJson = noGlobalJson,
-        AdminEmail = adminEmail,
-        AdminUsername = adminUsername,
-        FeatureOverrides = features ?? new Dictionary<Feature, bool>(),
-    };
+        {
+            Name = name,
+            Preset = preset,
+            Auth = auth,
+            Framework = framework,
+            Port = port,
+            NoAdmin = noAdmin,
+            NoRunServer = noRun,
+            NoBrowser = noBrowser,
+            NoGlobalJson = noGlobalJson,
+            AdminEmail = adminEmail,
+            AdminUsername = adminUsername,
+            FeatureOverrides = features ?? new Dictionary<Feature, bool>(),
+        };
 
     private static ResolveContext Context(
         TempDirectory dir,
@@ -428,13 +428,13 @@ public class OptionsResolverTests
         string? password = "Str0ng!Pass",
         string? email = "admin@example.com",
         string? username = null) => new()
-    {
-        WorkingDirectory = dir.Path,
-        InstalledSdkMajors = sdks ?? [10],
-        Interactive = interactive,
-        EnvAdminEmail = email,
-        EnvAdminUsername = username,
-        EnvAdminPassword = password,
-        Prompt = prompt ?? NullPrompt.Instance,
-    };
+        {
+            WorkingDirectory = dir.Path,
+            InstalledSdkMajors = sdks ?? [10],
+            Interactive = interactive,
+            EnvAdminEmail = email,
+            EnvAdminUsername = username,
+            EnvAdminPassword = password,
+            Prompt = prompt ?? NullPrompt.Instance,
+        };
 }
