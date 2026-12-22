@@ -2,7 +2,7 @@
 
 Интерактивный генератор готовых ASP.NET Core проектов: мастер → каркас → EF Core/SQLite → Identity → проверка → запуск в браузере.
 
-Аналог [`django_project_generator`](https://github.com/Hildbjorn/django_project_generator) (commit `9f42ed7`): повторяем UX, состав пресетов и качество результата, но на .NET. Полное ТЗ и план — [`ASP.NET_SPEC.md`](ASP.NET_SPEC.md).
+Аналог [`django_project_generator`](https://github.com/Hildbjorn/django_project_generator) (commit `9f42ed7`): повторяем UX, состав пресетов и качество результата, но на .NET. Полное ТЗ и план — [`docs/SPEC.md`](docs/SPEC.md).
 
 ## Статус
 
@@ -38,10 +38,13 @@ src/Apg/                     инструмент (global tool, команда a
 tests/Apg.Tests/             unit-тесты
 tests/Apg.IntegrationTests/  запуск собранного инструмента как процесса
 scaffold/                    шаблоны: base, plain, features/*, migrations/*
+docs/                        SPEC, USAGE, DEVELOPMENT, TROUBLESHOOTING
 Directory.Build.props        общие настройки сборки
 Directory.Packages.props     Central Package Management
-ASP.NET_SPEC.md              ТЗ и план реализации (v2)
+global.json                  версия SDK
 ```
+
+Layout стандартный для .NET: решение в корне, проекты в `src/` и `tests/`, общие свойства — в `Directory.Build.props`.
 
 ## Roadmap
 
@@ -54,3 +57,10 @@ ASP.NET_SPEC.md              ТЗ и план реализации (v2)
 | 4. Авторизация | `identity` и `custom`, 9 страниц × 2 | — |
 | 5. Фичи | `api`, `chartjs`, `tests`, `format` | — |
 | 6. Релиз | `--self-test`, упаковка, документация | — |
+
+## Документация
+
+- [docs/SPEC.md](docs/SPEC.md) — ТЗ, контракты, roadmap и критерии приёмки
+- [docs/USAGE.md](docs/USAGE.md) — установка, флаги, коды возврата, env-переменные
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — устройство решения, сборка scaffold.zip, тесты, CI
+- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — типовые проблемы

@@ -1,0 +1,98 @@
+# Типовые проблемы
+
+## `No .NET SDKs were found`
+
+Симптом: `dotnet --version` пишет, что SDK не найден, хотя `dotnet --list-runtimes` что-то показывает.
+
+Причина: установлен только runtime.
+
+Решение:
+
+```powershell
+winget install Microsoft.DotNet.SDK.10 --accept-package-agreements --accept-source-agreements
+dotnet --list-sdks
+```
+
+После установки откройте новый терминал — старый процесс мог закешировать `PATH`.
+
+## `global.json` требует версию, которой нет
+
+Симптом: `A compatible .NET SDK was not found`.
+
+Причина: в `global.json` закреплён `10.0.405`, а установлен, например, только `10.0.300`.
+
+Варианты:
+
+- установить SDK из `global.json`;
+- обновить `global.json` (`dotnet new globaljson --sdk-version <версия> --roll-forward latestFeature --force`);
+- `rollForward: latestFeature` допускает более новый feature-band, но не более старый.
+
+## `NU1008`: версия в `PackageReference` при CPM
+
+Симптом: ошибка про `Version` в `PackageReference`, хотя проект собирался.
+
+Причина: версии живут в `Directory.Packages.props`. Это же ломает `dotnet new xunit`: шаблон приносит `Version="..."` в csproj.
+
+Решение: оставить в `PackageReference` только `Include`, версию добавить в `Directory.Packages.props` как `PackageVersion`.
+
+## `apg --self-test` пишет «ресурс Apg.Resources.scaffold.zip не найден»
+
+Причина: порядок MSBuild-таргетов. Zip должен быть создан **до** `CreateManifestResourceNames`, иначе `EmbeddedResource` не попадает в манифест.
+
+Проверка:
+
+```powershell
+dotnet build src/Apg -v:diag | Select-String -Pattern 'scaffold|ManifestResource'
+```
+
+В выводе должно быть `Пакует каталог ... scaffold ... в ... obj\Debug\net10.0\scaffold.zip`. Если zip создаётся в корне проекта (`src/Apg/scaffold.zip`), значит `IntermediateOutputPath` вычисляется слишком рано — свойство надо задавать внутри таргета или через `BaseIntermediateOutputPath`.
+
+Быстрый обход: `dotnet clean src/Apg; dotnet build`.
+
+## Тесты падают с «Не удалось запустить dotnet run» или `--no-build`
+
+Причина: integration-тесты запускают `dotnet run --no-build`, а сборка Debug ещё не выполнялась.
+
+Решение:
+
+```powershell
+dotnet build
+dotnet test
+```
+
+## Git предупреждает «LF will be replaced by CRLF»
+
+Причина: локальный `core.autocrlf=true` и файлы с LF.
+
+Решение уже в репозитории: `.gitattributes` фиксирует `eol=lf` для текста и `eol=crlf` для `.sln`. Предупреждение может появиться один раз при добавлении нового файла до `git add --renormalize .`.
+
+## `dotnet pack` предупреждает об отсутствии README
+
+Причина: в пакете нет `PackageReadmeFile`.
+
+Решение: в `Apg.csproj` заданы `PackageReadmeFile` и `None Include="../../README.md" Pack="true"`. Если добавляете новый csproj с `PackAsTool`, повторите это.
+
+## `dotnet new sln` создаёт `.slnx`
+
+Причина: .NET 10 по умолчанию использует новый формат.
+
+Решение: `dotnet new sln --format sln`. Инструмент-генератор всегда передаёт `--format sln` явно; `.slnx` в v1 не поддерживается.
+
+## Порт 8000 занят (после фазы 2)
+
+Симптом: сгенерированный проект не стартует, в логе `address already in use`.
+
+Решение: `apg --port 8010` или `ASPNETCORE_URLS=http://127.0.0.1:8010 dotnet run`.
+
+## HTTPS-предупреждения при запуске (после фазы 2)
+
+Сгенерированные проекты работают только по HTTP (`http://127.0.0.1:8000`), dev-сертификат не нужен. Если предупреждение всё же появилось, проверьте, что запускается проект из `src/<Project>`, а не шаблон `dotnet new webapp`.
+
+## Первый `restore` долгий или падает без сети
+
+`dotnet restore` — единственная сетевая операция инструмента. Без сети:
+
+- сборка самого `apg` невозможна без локального кеша NuGet;
+- генерация проекта тоже требует restore, если пакеты не закешированы.
+
+Проверьте кеш: `dotnet nuget locals all --list`. Для офлайн-среды заранее прогрейте кеш (`dotnet restore` на машине с сетью или локальный фид).
