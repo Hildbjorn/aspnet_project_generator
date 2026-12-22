@@ -26,4 +26,11 @@ public sealed class CaptchaService(IStatelessCaptcha captcha) : ICaptchaService
         !string.IsNullOrWhiteSpace(code)
         && !string.IsNullOrWhiteSpace(token)
         && captcha.Validate(code, token);
+
+    /// <summary>Проверяет код из формы против токена в cookie, которую поставил <c>/captcha-image</c>.</summary>
+    public static bool ValidateRequest(HttpRequest request, ICaptchaService captcha, string? code) =>
+        captcha.Validate(code, request.Cookies[CookieName]);
+
+    /// <summary>Убирает использованный токен, чтобы капча не переиспользовалась.</summary>
+    public static void ClearCookie(HttpResponse response) => response.Cookies.Delete(CookieName);
 }

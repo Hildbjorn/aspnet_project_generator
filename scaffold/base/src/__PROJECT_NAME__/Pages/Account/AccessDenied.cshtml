@@ -1,0 +1,30 @@
+@page "/account/access-denied"
+@model __ROOT_NAMESPACE__.Pages.Account.AccessDeniedModel
+@{
+    ViewData["Title"] = "Доступ запрещён";
+}
+
+<section class="py-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-12 col-md-8 col-lg-6">
+        <div class="card border-0 shadow-sm text-center">
+          <div class="card-body p-4 p-lg-5">
+            <span class="display-5 text-danger d-block mb-3"><i class="bi bi-shield-lock"></i></span>
+            <h1 class="h3 mb-2">Доступ запрещён</h1>
+            <p class="text-body-secondary mb-4">
+              У вашей учётной записи нет прав на этот раздел.
+              Если доступ нужен, попросите администратора выдать роль.
+            </p>
+            <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
+              <a href="/account/profile" class="btn btn-primary">
+                <i class="bi bi-person-workspace me-2"></i>В профиль
+              </a>
+              <a href="/" class="btn btn-outline-secondary">На главную</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

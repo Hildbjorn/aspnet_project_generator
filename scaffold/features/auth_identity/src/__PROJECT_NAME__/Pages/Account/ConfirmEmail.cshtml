@@ -1,0 +1,29 @@
+@page "/account/confirm-email"
+@model __ROOT_NAMESPACE__.Pages.Account.ConfirmEmailModel
+@{
+    ViewData["Title"] = "Подтверждение почты";
+}
+
+<section class="py-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-12 col-md-8 col-lg-6">
+        <div class="card border-0 shadow-sm text-center">
+          <div class="card-body p-4 p-lg-5">
+            <span class="display-5 text-primary d-block mb-3"><i class="bi bi-envelope-check"></i></span>
+            <h1 class="h3 mb-2">Подтверждение почты</h1>
+            <p class="text-body-secondary mb-4">
+              В этом режиме авторизации почта не требует подтверждения:
+              аккаунт активен сразу после регистрации. Ссылка нужна только для
+              совместимости с режимом входа по e-mail.
+            </p>
+            <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
+              <a href="/account/profile" class="btn btn-primary">В профиль</a>
+              <a href="/account/login" class="btn btn-outline-secondary">Ко входу</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

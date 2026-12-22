@@ -1,0 +1,65 @@
+@page "/account/users"
+@model __ROOT_NAMESPACE__.Pages.Account.UsersModel
+@{
+    ViewData["Title"] = "Пользователи";
+}
+
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+      <div>
+        <p class="text-uppercase text-body-secondary small mb-1">Администрирование</p>
+        <h1 class="h3 mb-0">Пользователи</h1>
+      </div>
+      <span class="badge text-bg-primary align-self-center">@Model.Rows.Count всего</span>
+    </div>
+
+    @if (Model.Rows.Count == 0)
+    {
+      <div class="alert alert-info mb-0">Пользователей пока нет.</div>
+    }
+    else
+    {
+      <div class="table-responsive card border-0 shadow-sm">
+        <table class="table table-striped align-middle mb-0">
+          <caption class="visually-hidden">Список зарегистрированных пользователей</caption>
+          <thead>
+            <tr>
+              <th scope="col">Пользователь</th>
+              <th scope="col">E-mail</th>
+              <th scope="col">Роли</th>
+              <th scope="col">Создан</th>
+            </tr>
+          </thead>
+          <tbody>
+            @foreach (var row in Model.Rows)
+            {
+              <tr>
+                <td class="fw-semibold">@row.UserName</td>
+                <td>@row.Email</td>
+                <td>
+                  @if (row.Roles.Count == 0)
+                  {
+                    <span class="text-body-secondary">—</span>
+                  }
+                  else
+                  {
+                    @foreach (var role in row.Roles)
+                    {
+                      <span class="badge text-bg-secondary me-1">@role</span>
+                    }
+                  }
+                </td>
+                <td class="text-nowrap">@row.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <p class="small text-body-secondary mt-3 mb-0">
+      Роль <code>@DbSeeder.AdminRole</code> выдаётся администратору при создании проекта.
+    </p>
+  </div>
+</section>

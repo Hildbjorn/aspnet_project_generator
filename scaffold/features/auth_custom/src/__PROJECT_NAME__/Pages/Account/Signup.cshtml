@@ -1,0 +1,116 @@
+@page "/account/signup"
+@model __ROOT_NAMESPACE__.Pages.Account.SignupModel
+@{
+    ViewData["Title"] = "Регистрация";
+}
+
+<section class="py-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-12 col-md-9 col-lg-7 col-xl-6">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body p-4 p-lg-5">
+            <h1 class="h3 mb-2">Регистрация</h1>
+            <p class="text-body-secondary mb-4">
+              Вход по e-mail. После регистрации мы отправим письмо со ссылкой
+              для подтверждения адреса.
+            </p>
+
+            <form method="post">
+              <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+              <div class="row g-3">
+                <div class="col-12">
+                  <div class="form-floating">
+                    <input asp-for="Input.Email" class="form-control" placeholder="name@example.com" autocomplete="email" autofocus />
+                    <label asp-for="Input.Email"></label>
+                    <span asp-validation-for="Input.Email" class="text-danger small"></span>
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <div class="form-floating">
+                    <input asp-for="Input.DisplayName" class="form-control" placeholder="Как к вам обращаться" autocomplete="name" />
+                    <label asp-for="Input.DisplayName"></label>
+                    <span asp-validation-for="Input.DisplayName" class="text-danger small"></span>
+                  </div>
+                </div>
+
+                <div class="col-12 col-sm-6">
+                  <div class="form-floating">
+                    <input asp-for="Input.Company" class="form-control" placeholder="Компания" autocomplete="organization" />
+                    <label asp-for="Input.Company"></label>
+                    <span asp-validation-for="Input.Company" class="text-danger small"></span>
+                  </div>
+                </div>
+
+                <div class="col-12 col-sm-6">
+                  <div class="form-floating">
+                    <input asp-for="Input.Phone" class="form-control" placeholder="+7 900 000-00-00" autocomplete="tel" />
+                    <label asp-for="Input.Phone"></label>
+                    <span asp-validation-for="Input.Phone" class="text-danger small"></span>
+                  </div>
+                </div>
+
+                <div class="col-12 col-sm-6">
+                  <div class="form-floating">
+                    <input asp-for="Input.Password" class="form-control" placeholder="Пароль" autocomplete="new-password" />
+                    <label asp-for="Input.Password"></label>
+                    <span asp-validation-for="Input.Password" class="text-danger small"></span>
+                  </div>
+                </div>
+
+                <div class="col-12 col-sm-6">
+                  <div class="form-floating">
+                    <input asp-for="Input.ConfirmPassword" class="form-control" placeholder="Повторите пароль" autocomplete="new-password" />
+                    <label asp-for="Input.ConfirmPassword"></label>
+                    <span asp-validation-for="Input.ConfirmPassword" class="text-danger small"></span>
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <label asp-for="Input.Captcha" class="form-label"></label>
+                  <div class="d-flex gap-2 align-items-center">
+                    <input asp-for="Input.Captcha" class="form-control" placeholder="Код с картинки" autocomplete="off" />
+                    <img
+                      src="/captcha-image"
+                      id="captcha-image"
+                      alt="Капча"
+                      width="120"
+                      height="40"
+                      class="rounded border"
+                    />
+                    <button type="button" id="captcha-refresh" class="btn btn-outline-secondary" aria-label="Обновить капчу">
+                      <i class="bi bi-arrow-clockwise"></i>
+                    </button>
+                  </div>
+                  <span asp-validation-for="Input.Captcha" class="text-danger small"></span>
+                  <div class="form-text">Капча защищает регистрацию от автоматических регистраций.</div>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary w-100 mt-4">
+                <i class="bi bi-person-plus me-2"></i>Создать аккаунт
+              </button>
+            </form>
+
+            <p class="mt-4 mb-0 small text-body-secondary">
+              Уже зарегистрированы? <a href="/account/login">Войти</a>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+@section Scripts {
+  <script>
+    document.getElementById('captcha-refresh')?.addEventListener('click', () => {
+      const image = document.getElementById('captcha-image');
+      if (image) {
+        image.src = '/captcha-image?t=' + Date.now();
+      }
+    });
+  </script>
+}

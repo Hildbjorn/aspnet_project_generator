@@ -38,6 +38,7 @@ builder.Services
         ConfigureIdentityOptions(options);
     })
     .AddEntityFrameworkStores<AppDbContext>()
+    .AddErrorDescriber<RussianIdentityErrorDescriber>()
     .AddDefaultTokenProviders();
 // # /feature:auth_identity
 
@@ -49,6 +50,7 @@ builder.Services
         options.SignIn.RequireConfirmedAccount = true;
     })
     .AddEntityFrameworkStores<AppDbContext>()
+    .AddErrorDescriber<RussianIdentityErrorDescriber>()
     .AddDefaultTokenProviders();
 // # /feature:auth_custom
 
@@ -95,6 +97,10 @@ app.UseAuthorization();
 
 app.MapRazorPages();
 app.MapCaptchaEndpoints();
+
+// # feature:auth_custom
+app.MapAvatarEndpoints();
+// # /feature:auth_custom
 
 // # feature:api
 app.MapApiEndpoints();
