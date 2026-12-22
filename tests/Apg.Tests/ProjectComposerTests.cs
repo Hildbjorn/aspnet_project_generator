@@ -42,6 +42,13 @@ public class ProjectComposerTests
     private static bool Has(ComposedProject project, string path) =>
         project.Files.Any(file => file.RelativePath == path);
 
+    /// <summary>Проверяет, что в миграции объявлена колонка с точным именем.</summary>
+    private static bool HasColumn(string migration, string name) =>
+        migration
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Split('\n')
+            .Any(line => line.TrimStart().StartsWith(name + " = table.Column", StringComparison.Ordinal));
+
     [Fact]
     public void Plain_has_no_ef_identity_or_static_files()
     {
@@ -78,6 +85,8 @@ public class ProjectComposerTests
         Assert.False(project.IsPlain);
         Assert.True(Has(project, "src/MyShop/Data/AppDbContext.cs"));
         Assert.True(Has(project, "src/MyShop/Data/ApplicationUser.cs"));
+        Assert.True(Has(project, "src/MyShop/Data/Migrations/20260101000000_InitialCreate.cs"));
+        Assert.True(Has(project, "src/MyShop/Data/Migrations/AppDbContextModelSnapshot.cs"));
         Assert.True(Has(project, "src/MyShop/Pages/Index.cshtml"));
         Assert.True(Has(project, "src/MyShop/wwwroot/css/main.css"));
         Assert.True(Has(project, "src/MyShop/wwwroot/lib/htmx/htmx.min.js"));
@@ -175,6 +184,35 @@ public class ProjectComposerTests
         Assert.Contains(": IdentityUser", Text(identity, "src/MyShop/Data/ApplicationUser.cs"));
         Assert.Contains(": IdentityUser<Guid>", Text(custom, "src/MyShop/Data/ApplicationUser.cs"));
         Assert.Contains("DisplayName", Text(custom, "src/MyShop/Data/ApplicationUser.cs"));
+    }
+
+    [Fact]
+    public void Migrations_follow_auth_mode()
+    {
+        const string migration = "src/MyShop/Data/Migrations/20260101000000_InitialCreate.cs";
+        const string snapshot = "src/MyShop/Data/Migrations/AppDbContextModelSnapshot.cs";
+
+        var identityProject = Compose(Options(Preset.Minimal, AuthMode.Identity));
+        var customProject = Compose(Options(Preset.Minimal, AuthMode.Custom));
+        var identity = Text(identityProject, migration);
+        var custom = Text(customProject, migration);
+
+        Assert.Contains("FirstName", identity);
+        Assert.False(HasColumn(identity, "DisplayName"));
+        Assert.DoesNotContain("table.Column<Guid>", identity);
+
+        Assert.True(HasColumn(custom, "DisplayName"));
+        Assert.Contains("table.Column<Guid>(type: \"TEXT\", nullable: false)", custom);
+        Assert.DoesNotContain("FirstName", custom);
+
+        Assert.Contains(
+            "modelBuilder.Entity(\"Microsoft.AspNetCore.Identity.IdentityRole\"",
+            Text(identityProject, snapshot));
+        Assert.Contains(
+            "modelBuilder.Entity(\"Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>\"",
+            Text(customProject, snapshot));
+
+        Assert.False(Has(Compose(Options(Preset.Plain)), migration));
     }
 
     [Fact]
