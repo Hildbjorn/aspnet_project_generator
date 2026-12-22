@@ -7,6 +7,7 @@ using System.Text.Unicode;
 using Edi.Captcha;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.WebEncoders;
 
@@ -22,7 +23,9 @@ builder.Services.Configure<WebEncoderOptions>(options =>
     options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All);
 });
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite($"Data Source={Path.Combine(dataDir, "app.db")}"));
+    options.UseSqlite(ResolveConnectionString(
+        builder.Configuration.GetConnectionString("Default") ?? "Data Source=App_Data/app.db",
+        builder.Environment.ContentRootPath)));
 
 builder.Services.AddDataProtection()
     .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(dataDir, "keys")))
@@ -103,7 +106,39 @@ if (args.Contains("--seed-admin"))
     return;
 }
 
+if (args.Contains("--send-test-email"))
+{
+    await app.SendTestEmailAsync(ReadTestEmailAddress(args));
+    return;
+}
+
+if (app.Environment.IsDevelopment())
+{
+    // Свежий клон должен работать без ручного `dotnet ef database update`.
+    await app.ApplyMigrationsAsync();
+}
+
 app.Run();
+
+static string ReadTestEmailAddress(string[] args)
+{
+    var index = Array.IndexOf(args, "--send-test-email");
+    return index >= 0 && index + 1 < args.Length && !args[index + 1].StartsWith("--", StringComparison.Ordinal)
+        ? args[index + 1]
+        : "test@example.com";
+}
+
+/// <summary>Относительный путь SQLite превращаем в абсолютный от ContentRootPath.</summary>
+static string ResolveConnectionString(string connectionString, string contentRootPath)
+{
+    var builder = new SqliteConnectionStringBuilder(connectionString);
+    if (!string.IsNullOrWhiteSpace(builder.DataSource) && !Path.IsPathRooted(builder.DataSource))
+    {
+        builder.DataSource = Path.Combine(contentRootPath, builder.DataSource);
+    }
+
+    return builder.ToString();
+}
 
 static void ConfigureIdentityOptions(IdentityOptions options)
 {

@@ -93,6 +93,7 @@ public sealed class ProjectComposer(ScaffoldPackage package)
             }
 
             Overlay(files, "features/auth_" + options.Auth!.Value.Id() + "/", enabled, replacements);
+            Overlay(files, "migrations/auth_" + options.Auth.Value.Id() + "/", enabled, replacements);
         }
 
         foreach (var (path, content) in ProjectConfigFiles.Create(options))
@@ -169,6 +170,8 @@ public sealed class ProjectComposer(ScaffoldPackage package)
         {
             Require(files, $"{projectDir}/Data/AppDbContext.cs");
             Require(files, $"{projectDir}/Data/ApplicationUser.cs");
+            Require(files, $"{projectDir}/Data/Migrations/20260101000000_InitialCreate.cs");
+            Require(files, $"{projectDir}/Data/Migrations/AppDbContextModelSnapshot.cs");
             Require(files, $"{projectDir}/Services/DevEmailSender.cs");
             Require(files, $"{projectDir}/Pages/Index.cshtml");
             Require(files, $"{projectDir}/appsettings.Development.json");

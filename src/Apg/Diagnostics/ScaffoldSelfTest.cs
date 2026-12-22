@@ -68,6 +68,10 @@ public static partial class ScaffoldSelfTest
         "features/format/.editorconfig",
         "features/auth_identity/src/__PROJECT_NAME__/Data/ApplicationUser.cs",
         "features/auth_custom/src/__PROJECT_NAME__/Data/ApplicationUser.cs",
+        "migrations/auth_custom/src/__PROJECT_NAME__/Data/Migrations/20260101000000_InitialCreate.cs",
+        "migrations/auth_custom/src/__PROJECT_NAME__/Data/Migrations/AppDbContextModelSnapshot.cs",
+        "migrations/auth_identity/src/__PROJECT_NAME__/Data/Migrations/20260101000000_InitialCreate.cs",
+        "migrations/auth_identity/src/__PROJECT_NAME__/Data/Migrations/AppDbContextModelSnapshot.cs",
     ];
 
     public static SelfTestResult Run()
@@ -162,6 +166,8 @@ public static partial class ScaffoldSelfTest
         {
             MustHave(project, "src/SmokeShop/Data/AppDbContext.cs");
             MustHave(project, "src/SmokeShop/Data/ApplicationUser.cs");
+            MustHave(project, "src/SmokeShop/Data/Migrations/20260101000000_InitialCreate.cs");
+            MustHave(project, "src/SmokeShop/Data/Migrations/AppDbContextModelSnapshot.cs");
             MustHave(project, "src/SmokeShop/Pages/Index.cshtml");
             MustHave(project, "src/SmokeShop/wwwroot/css/main.css");
             MustNotHave(project, "src/SmokeShop/Endpoints/ApiEndpoints.cs");
@@ -169,6 +175,15 @@ public static partial class ScaffoldSelfTest
             MustNotHave(project, "src/SmokeShop.Tests/SmokeShop.Tests.csproj");
             MustNotHave(project, ".editorconfig");
         });
+
+        // Оба режима auth должны получать свою пару миграций.
+        foreach (var auth in new[] { AuthMode.Custom, AuthMode.Identity })
+        {
+            CheckComposition(package, BuildOptions(Preset.Minimal, auth), details, Fail, project =>
+            {
+                MustHave(project, "src/SmokeShop/Data/Migrations/20260101000000_InitialCreate.cs");
+            });
+        }
 
         CheckComposition(package, full, details, Fail, project =>
         {
@@ -229,7 +244,9 @@ public static partial class ScaffoldSelfTest
             }
 
             check(project);
-            details.Add($"{options.PresetLabel}: {project.Files.Count} файлов, проверка состава пройдена");
+            details.Add(
+                $"{options.PresetLabel}/{options.Auth?.Id() ?? "none"}: " +
+                $"{project.Files.Count} файлов, проверка состава пройдена");
         }
         catch (Exception exception) when (exception is GenerationException
             or ArgumentException

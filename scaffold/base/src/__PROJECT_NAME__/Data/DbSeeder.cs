@@ -10,6 +10,31 @@ public static class DbSeeder
 {
     public const string AdminRole = "Administrator";
 
+    /// <summary>Применяет миграции; вызывается и при старте в Development (свежий клон).</summary>
+    public static async Task ApplyMigrationsAsync(this WebApplication app)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.MigrateAsync();
+    }
+
+    /// <summary>
+    /// Проверка dev-почты: пишет письмо в <c>App_Data/emails</c> без SMTP.
+    /// Вызывается командой <c>--send-test-email &lt;адрес&gt;</c>.
+    /// </summary>
+    public static async Task SendTestEmailAsync(this WebApplication app, string address)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var sender = services.GetRequiredService<IEmailSender<ApplicationUser>>();
+        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("DevEmail");
+
+        var user = new ApplicationUser { UserName = address, Email = address, EmailConfirmed = true };
+        await sender.SendConfirmationLinkAsync(user, address, "http://localhost:8000/account/confirm-email?token=dev");
+
+        logger.LogInformation("Тестовое письмо для {Address} записано в App_Data/emails.", address);
+    }
+
     public static async Task MigrateAndSeedAsync(this WebApplication app)
     {
         await using var scope = app.Services.CreateAsyncScope();

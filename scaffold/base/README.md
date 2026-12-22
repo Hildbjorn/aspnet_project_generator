@@ -70,6 +70,33 @@ dotnet format
 предупреждений.
 <!-- # /feature:format -->
 
+## База данных и администратор
+
+Миграции уже лежат в проекте (`Data/Migrations/`), поэтому в Development база
+создаётся при первом запуске: `src/__PROJECT_NAME__/App_Data/app.db`.
+Отдельный `dotnet ef database update` не нужен.
+
+Администратора создаёт сидер (повторный запуск безопасен, дубликата не будет):
+
+```bash
+dotnet run --project src/__PROJECT_NAME__ -- --seed-admin
+```
+
+Креды берутся из user-secrets (`App:SeedAdmin:Email`, `App:SeedAdmin:UserName`,
+`App:SeedAdmin:Password`) или переменных окружения `App__SeedAdmin__Email`,
+`App__SeedAdmin__Password`. Пароль не попадает ни в git, ни в `appsettings.json`.
+User-secrets подключаются только в окружении Development — в Production задавайте
+переменные окружения.
+
+Проверить dev-почту, не поднимая сайт:
+
+```bash
+dotnet run --project src/__PROJECT_NAME__ -- --send-test-email user@example.com
+```
+
+Письмо появится в `src/__PROJECT_NAME__/App_Data/emails/*.eml`. Обе служебные
+команды Kestrel не запускают и завершаются с кодом 0.
+
 ## Настройки
 
 - `src/__PROJECT_NAME__/appsettings.json` — название сайта, капча, логирование;
