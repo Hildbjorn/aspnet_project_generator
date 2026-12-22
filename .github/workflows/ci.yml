@@ -27,8 +27,20 @@ jobs:
       - name: Build
         run: dotnet build --no-restore -warnaserror
 
+      - name: Format
+        run: dotnet format AspNetProjectGenerator.sln --verify-no-changes --no-restore
+
       - name: Test
         run: dotnet test --no-build
 
+      - name: Pack
+        run: dotnet pack src/Apg -c Release -o artifacts --nologo
+
       - name: Self-test
         run: dotnet run --project src/Apg --no-build -- --self-test
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: apg-tool-${{ matrix.os }}
+          path: artifacts/*.nupkg
