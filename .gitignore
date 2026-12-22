@@ -486,3 +486,7 @@ scaffold.zip
 
 # Pack output
 artifacts/
+
+# dist binaries (собираются tools/pack-dist.ps1)
+dist/apg
+dist/apg.exe
