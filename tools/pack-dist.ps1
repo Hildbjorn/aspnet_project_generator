@@ -1,5 +1,6 @@
 # Публикует apg как single-file executable в dist/ — аналог dist/cdp.pyz
-# из Django-версии. Бинарники в git не попадают: их собирают перед релизом.
+# из Django-версии. Готовые бинарники коммитятся, скрипт их пересобирает
+# после правок в src/Apg или scaffold/ (перед релизом).
 [CmdletBinding()]
 param(
     # RID для публикации. По умолчанию — текущая платформа.
@@ -21,6 +22,9 @@ if (-not $Runtime) {
         else { 'linux-x64' }
     )
 }
+
+# -Runtime win-x64,linux-x64 приходит одной строкой при запуске из pwsh -File.
+$Runtime = @($Runtime | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 

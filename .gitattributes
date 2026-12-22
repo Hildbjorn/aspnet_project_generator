@@ -11,3 +11,5 @@
 *.woff binary
 *.woff2 binary
 *.zip binary
+*.exe binary
+dist/apg binary

@@ -219,6 +219,8 @@ aspnet_project_generator/
 | `--dry-run` | показать план без записи |
 | `--version`, `-h/--help` | версия и справка |
 
+Без аргументов в интерактивной консоли (в том числе при двойном клике по `apg.exe`) запускается мастер; с перенаправленным `stdin` печатается справка, чтобы CI не зависал.
+
 ### 6.1 Правила
 
 - Если задан `--preset`, `--auth` или любой переключатель — вопрос о составе не задаётся; `--preset` без переключателей берёт состав пресета, auth = `custom` (или `--auth`).
@@ -554,7 +556,7 @@ xUnit + `WebApplicationFactory<Program>` (`public partial class Program`), от�
 - Локальная проверка: `dotnet tool install -g --add-source ./artifacts Apg.Tool`, затем `apg --version` и `apg --self-test`. То же автоматически делает `PackagingTests` во временном `--tool-path`.
 - Публикация в NuGet + GitHub Release.
 - Версионирование: `0.1.0` (прототип) → `1.0.0` (паритет v1) → далее semver.
-- `dist/` — аналог `dist/cdp.pyz` из Django-версии: `pwsh tools/pack-dist.ps1` публикует framework-dependent single-file (`dist/apg.exe` для `win-x64`, `dist/apg` для `linux-x64`/`osx-arm64`), флаг `-SelfContained` даёт автономный вариант (~70 МБ). В репозитории лежат `dist/README.txt` (краткая памятка) и `dist/start.bat`/`start.sh`; сами бинарники игнорируются.
+- `dist/` — аналог `dist/cdp.pyz` из Django-версии: `pwsh tools/pack-dist.ps1` публикует framework-dependent single-file (`dist/apg.exe` для `win-x64`, `dist/apg` для `linux-x64`/`osx-arm64`), флаг `-SelfContained` даёт автономный вариант (~70 МБ). Готовые бинарники лежат в репозитории вместе с `dist/README.txt` (памятка) и `dist/start.bat`/`start.sh`, поэтому каталог `dist/` можно просто скопировать на другую машину и запустить; пересобираются они тем же скриптом перед релизом.
 
 ---
 

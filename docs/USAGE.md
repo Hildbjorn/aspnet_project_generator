@@ -41,7 +41,7 @@ apg --self-test
 
 ### Готовый single-file (аналог `dist/` из Django-версии)
 
-В репозитории есть `dist/start.bat`, `dist/start.sh` и краткая памятка `dist/README.txt`; сам исполняемый файл собирается перед релизом:
+В репозитории уже лежат готовые `dist/apg.exe` (win-x64) и `dist/apg` (linux-x64), рядом — `dist/start.bat`, `dist/start.sh` и памятка `dist/README.txt`: каталог `dist/` можно скопировать куда угодно и запускать без сборки. Пересобрать бинарники (например, после правок) можно так:
 
 ```powershell
 pwsh tools/pack-dist.ps1                                   # текущая платформа
@@ -49,7 +49,7 @@ pwsh tools/pack-dist.ps1 -Runtime win-x64,linux-x64        # несколько 
 pwsh tools/pack-dist.ps1 -SelfContained                    # ~70 МБ, .NET не нужен
 ```
 
-В `dist/` появятся `apg.exe` (Windows) или `apg` (Linux/macOS) размером около 1 МБ; для запуска нужен .NET 10 runtime, SDK — только для сборки созданного проекта. Бинарники в git не коммитятся. Запуск: `dist\start.bat` или `./dist/start.sh`; аргументы передаются как обычно.
+В `dist/` появятся `apg.exe` (Windows) или `apg` (Linux/macOS) размером около 1 МБ; для запуска нужен .NET 10 runtime, SDK — только для сборки созданного проекта. Готовые бинарники коммитятся, чтобы `dist/` работал сразу после клонирования. Запуск: `dist\start.bat`, двойной клик по `dist\apg.exe` (откроется мастер) или `./dist/start.sh`; аргументы передаются как обычно.
 
 ## Быстрый старт (из исходников)
 
