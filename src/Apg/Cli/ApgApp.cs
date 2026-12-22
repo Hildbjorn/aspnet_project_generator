@@ -199,11 +199,6 @@ public static class ApgApp
             output.WriteLine($"  внимание: {warning}");
         }
 
-        if (options.CreateAdmin)
-        {
-            output.WriteLine("  внимание: миграции и администратор появятся в фазе 3; сейчас проект создаётся без них.");
-        }
-
         output.WriteLine();
     }
 
@@ -221,8 +216,8 @@ public static class ApgApp
 
         if (options.CreateAdmin && !string.IsNullOrWhiteSpace(options.AdminEmail))
         {
-            var login = options.AdminUsername ?? options.AdminEmail;
-            output.WriteLine($"  администратор: {login} (создание — в фазе 3)");
+            output.WriteLine($"  администратор: {ProjectGenerator.AdminLogin(options)}");
+            output.WriteLine($"  база: {Path.Combine(options.TargetDirectory, "src", options.Name, "App_Data", "app.db")}");
         }
 
         output.WriteLine();
