@@ -1,3 +1,3 @@
-﻿using Apg.Cli;
+using Apg.Cli;
 
-return ApgApp.Run(args, Console.Out, Console.Error);
+return await ApgApp.RunAsync(args, Console.Out, Console.Error);

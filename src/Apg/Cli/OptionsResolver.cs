@@ -1,4 +1,5 @@
 using System.Net.Mail;
+
 using Apg.Model;
 
 namespace Apg.Cli;
@@ -102,7 +103,7 @@ public static class OptionsResolver
             return TargetResult.Fail($"Некорректный путь --target: {ex.Message}");
         }
 
-        if (Directory.Exists(Path.Combine(fullPath, "src")))
+        if (!context.AllowNonEmptyTarget && Directory.Exists(Path.Combine(fullPath, "src")))
         {
             return TargetResult.Fail($"Каталог уже содержит src/: {fullPath}. Выберите другой --target.");
         }

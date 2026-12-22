@@ -11,6 +11,9 @@ public sealed class ResolveContext
 
     public bool NoColorEnvironment { get; init; }
 
+    /// <summary>Для <c>--dry-run</c>: не требовать пустой каталог, ведь запись не выполняется.</summary>
+    public bool AllowNonEmptyTarget { get; init; }
+
     public string? EnvAdminEmail { get; init; }
 
     public string? EnvAdminUsername { get; init; }

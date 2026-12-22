@@ -5,9 +5,13 @@ namespace Apg.Cli;
 /// <summary>Печать плана для <c>--dry-run</c>. Ничего не пишет на диск.</summary>
 public static class PlanWriter
 {
-    public static void Write(GenerationOptions options, TextWriter output)
+    public static void Write(
+        GenerationOptions options,
+        IReadOnlyList<Generation.ProjectFile> files,
+        TextWriter output)
     {
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(output);
 
         output.WriteLine($"Проект:      {options.Name} (сайт «{options.SiteName}»)");
@@ -19,6 +23,13 @@ public static class PlanWriter
         output.WriteLine($"Порт:        {options.Port}");
         output.WriteLine($"Админ:       {(options.CreateAdmin ? options.AdminEmail : "не создаётся")}");
         output.WriteLine($"Сервер:      {(options.RunServer ? "запускается" : "не запускается")}, браузер: {(options.OpenBrowser ? "да" : "нет")}");
+
+        output.WriteLine();
+        output.WriteLine($"Файлы ({files.Count}, текстовых {files.Count(file => file.IsText)}):");
+        foreach (var file in files)
+        {
+            output.WriteLine($"  {file.RelativePath}");
+        }
 
         if (options.Warnings.Count > 0)
         {

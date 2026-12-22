@@ -1,5 +1,8 @@
 using System.Reflection;
+
 using Apg.Diagnostics;
+using Apg.Generation;
+using Apg.Model;
 
 namespace Apg.Cli;
 
@@ -11,7 +14,8 @@ public static class ApgApp
         get
         {
             var informational = typeof(ApgApp).Assembly
-                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+                .InformationalVersion;
             if (string.IsNullOrWhiteSpace(informational))
             {
                 return "0.0.0";
@@ -22,7 +26,10 @@ public static class ApgApp
         }
     }
 
-    public static int Run(string[] args, TextWriter output, TextWriter error)
+    public static int Run(string[] args, TextWriter output, TextWriter error) =>
+        RunAsync(args, output, error).GetAwaiter().GetResult();
+
+    public static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error)
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
@@ -30,7 +37,7 @@ public static class ApgApp
 
         var parsed = ArgParser.Parse(args);
 
-        if (parsed.ShowHelp)
+        if (args.Length == 0 || parsed.ShowHelp)
         {
             HelpText.Write(output, Version);
             return ExitCodes.Ok;
@@ -58,18 +65,21 @@ public static class ApgApp
             return ExitCodes.Usage;
         }
 
-        if (!parsed.DryRun)
-        {
-            HelpText.Write(output, Version);
-            output.WriteLine();
-            output.WriteLine("Генерация появится в фазе 2. Пока доступен --dry-run с полным набором флагов.");
-            return ExitCodes.Ok;
-        }
-
-        ResolveResult resolution;
+        GenerationOptions options;
         try
         {
-            resolution = OptionsResolver.Resolve(parsed.Options, BuildContext(parsed.Options));
+            var resolution = OptionsResolver.Resolve(parsed.Options, BuildContext(parsed.Options, parsed.DryRun));
+            if (resolution.Options is not { } resolved)
+            {
+                foreach (var message in resolution.Errors)
+                {
+                    error.WriteLine(message);
+                }
+
+                return ExitCodes.Usage;
+            }
+
+            options = resolved;
         }
         catch (OperationCanceledException)
         {
@@ -77,21 +87,69 @@ public static class ApgApp
             return ExitCodes.Interrupted;
         }
 
-        if (resolution.Options is not { } options)
+        ComposedProject project;
+        try
         {
-            foreach (var message in resolution.Errors)
-            {
-                error.WriteLine(message);
-            }
+            var package = ScaffoldPackage.LoadEmbedded();
+            project = new ProjectComposer(package).Compose(options);
+        }
+        catch (GenerationException exception)
+        {
+            error.WriteLine(exception.Message);
+            return ExitCodes.Failure;
+        }
 
+        if (parsed.DryRun)
+        {
+            PlanWriter.Write(options, project.Files, output);
+            return ExitCodes.Ok;
+        }
+
+        if (DescribeNonEmptyTarget(options.TargetDirectory) is { } targetError)
+        {
+            error.WriteLine(targetError);
             return ExitCodes.Usage;
         }
 
-        PlanWriter.Write(options, output);
-        return ExitCodes.Ok;
+        WriteStart(options, output);
+
+        var started = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            var generator = new ProjectGenerator(new CommandRunner(), output, error);
+            var result = await generator.GenerateAsync(project, options);
+            if (!result.Success)
+            {
+                error.WriteLine(result.Error);
+                return ExitCodes.Failure;
+            }
+
+            started.Stop();
+            WriteSummary(options, output, started.Elapsed);
+
+            if (options.RunServer)
+            {
+                var server = new DevServerLauncher(output, error);
+                return await server.RunAsync(project, options);
+            }
+
+            return ExitCodes.Ok;
+        }
+        catch (OperationCanceledException)
+        {
+            error.WriteLine("Прервано пользователем.");
+            return ExitCodes.Interrupted;
+        }
+        catch (Exception exception) when (exception is GenerationException
+            or IOException
+            or UnauthorizedAccessException)
+        {
+            error.WriteLine(exception.Message);
+            return ExitCodes.Failure;
+        }
     }
 
-    private static ResolveContext BuildContext(CliOptions options)
+    private static ResolveContext BuildContext(CliOptions options, bool dryRun)
     {
         var noColor = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"))
             || string.Equals(Environment.GetEnvironmentVariable("TERM"), "dumb", StringComparison.OrdinalIgnoreCase);
@@ -105,11 +163,82 @@ public static class ApgApp
                 .GetInstalledMajors(),
             Interactive = !options.Yes && !Console.IsInputRedirected,
             NoColorEnvironment = noColor,
+            AllowNonEmptyTarget = dryRun,
             EnvAdminEmail = Environment.GetEnvironmentVariable("APG_ADMIN_EMAIL"),
             EnvAdminUsername = Environment.GetEnvironmentVariable("APG_ADMIN_USERNAME"),
             EnvAdminPassword = Environment.GetEnvironmentVariable("APG_ADMIN_PASSWORD"),
             Prompt = new ConsolePrompt(plain),
         };
+    }
+
+    private static string? DescribeNonEmptyTarget(string targetDirectory)
+    {
+        if (!Directory.Exists(targetDirectory))
+        {
+            return null;
+        }
+
+        var entries = Directory.EnumerateFileSystemEntries(targetDirectory).Take(1).ToArray();
+        return entries.Length == 0
+            ? null
+            : $"Каталог не пуст: {targetDirectory}. Генератор пишет проект только в пустой каталог. " +
+              "Укажите другой --target или создайте новый каталог.";
+    }
+
+    private static void WriteStart(GenerationOptions options, TextWriter output)
+    {
+        output.WriteLine($"Генерация проекта {options.Name}");
+        output.WriteLine($"  пресет: {options.PresetLabel}");
+        output.WriteLine($"  фичи: {(options.Features.Count == 0 ? "нет" : Features.JoinIds(options.Features))}");
+        output.WriteLine($"  авторизация: {options.Auth?.Id() ?? "нет"}");
+        output.WriteLine($"  TFM: {options.Tfm}");
+        output.WriteLine($"  каталог: {options.TargetDirectory}");
+
+        foreach (var warning in options.Warnings)
+        {
+            output.WriteLine($"  внимание: {warning}");
+        }
+
+        if (options.CreateAdmin)
+        {
+            output.WriteLine("  внимание: миграции и администратор появятся в фазе 3; сейчас проект создаётся без них.");
+        }
+
+        output.WriteLine();
+    }
+
+    private static void WriteSummary(
+        GenerationOptions options,
+        TextWriter output,
+        TimeSpan elapsed)
+    {
+        var url = $"http://127.0.0.1:{options.Port}";
+
+        output.WriteLine();
+        output.WriteLine($"Проект готов за {elapsed.TotalSeconds:0.0} с.");
+        output.WriteLine($"  каталог: {options.TargetDirectory}");
+        output.WriteLine($"  решение: {options.Name}.sln");
+
+        if (options.CreateAdmin && !string.IsNullOrWhiteSpace(options.AdminEmail))
+        {
+            var login = options.AdminUsername ?? options.AdminEmail;
+            output.WriteLine($"  администратор: {login} (создание — в фазе 3)");
+        }
+
+        output.WriteLine();
+        output.WriteLine("Дальше:");
+        output.WriteLine($"  dotnet run --project src/{options.Name}");
+        if (options.Features.Contains(Feature.Tests))
+        {
+            output.WriteLine("  dotnet test");
+        }
+
+        if (options.Features.Contains(Feature.Format))
+        {
+            output.WriteLine("  dotnet format");
+        }
+
+        output.WriteLine($"  сайт: {url}");
     }
 
     private static int RunSelfTest(TextWriter output, TextWriter error)

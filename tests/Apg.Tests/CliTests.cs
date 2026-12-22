@@ -85,7 +85,7 @@ public class CliTests
     [Fact]
     public void Plain_and_verbose_are_accepted()
     {
-        var result = Run("--plain", "--verbose");
+        var result = Run("--dry-run", "--plain", "--verbose", "--name", "MyShop", "--no-admin");
 
         Assert.Equal(ExitCodes.Ok, result.Code);
         Assert.Empty(result.StdErr);
