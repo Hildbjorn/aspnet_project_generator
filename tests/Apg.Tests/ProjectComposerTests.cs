@@ -216,6 +216,58 @@ public class ProjectComposerTests
     }
 
     [Fact]
+    public void Account_pages_follow_auth_mode()
+    {
+        var identity = Compose(Options(Preset.Minimal, AuthMode.Identity));
+        var custom = Compose(Options(Preset.Minimal, AuthMode.Custom));
+
+        string[] pages =
+        [
+            "Login", "Signup", "Logout", "Profile", "Users",
+            "PasswordReset", "PasswordResetConfirm", "ConfirmEmail", "AccessDenied",
+        ];
+
+        foreach (var page in pages)
+        {
+            Assert.True(Has(identity, $"src/MyShop/Pages/Account/{page}.cshtml"), $"identity: {page}");
+            Assert.True(Has(custom, $"src/MyShop/Pages/Account/{page}.cshtml"), $"custom: {page}");
+        }
+
+        // Вход: логин в identity, e-mail в custom.
+        Assert.Contains("FindByNameAsync", Text(identity, "src/MyShop/Pages/Account/Login.cshtml.cs"));
+        Assert.Contains("FindByEmailAsync", Text(custom, "src/MyShop/Pages/Account/Login.cshtml.cs"));
+
+        // Аватар есть только в custom и лежит вне wwwroot.
+        Assert.True(Has(custom, "src/MyShop/Endpoints/AvatarEndpoints.cs"));
+        Assert.False(Has(identity, "src/MyShop/Endpoints/AvatarEndpoints.cs"));
+        Assert.Contains("App_Data", Text(custom, "src/MyShop/Endpoints/AvatarEndpoints.cs"));
+        Assert.Contains("App_Data", Text(custom, "src/MyShop/Pages/Account/Profile.cshtml.cs"));
+
+        // Капча — только на регистрации: остальные страницы её не упоминают.
+        Assert.Contains("Input.Captcha", Text(custom, "src/MyShop/Pages/Account/Signup.cshtml.cs"));
+        Assert.DoesNotContain("ICaptchaService", Text(custom, "src/MyShop/Pages/Account/Login.cshtml.cs"));
+    }
+
+    [Fact]
+    public void Tests_feature_covers_auth_scenarios()
+    {
+        var project = Compose(
+            Options(Preset.Minimal, AuthMode.Custom, features: new HashSet<Feature> { Feature.Tests }));
+
+        Assert.True(Has(project, "src/MyShop.Tests/AccountTests.cs"));
+        Assert.True(Has(project, "src/MyShop.Tests/Support/TestAppFactory.cs"));
+        Assert.True(Has(project, "src/MyShop.Tests/Support/FakeCaptchaService.cs"));
+
+        var accountTests = Text(project, "src/MyShop.Tests/AccountTests.cs");
+        Assert.Contains("Input.Captcha", accountTests);
+        Assert.Contains("/account/access-denied", accountTests);
+        Assert.Contains("/account/confirm-email", accountTests);
+
+        // API-сценарии появятся только вместе с фичей api.
+        Assert.DoesNotContain("api/health", Text(project, "src/MyShop.Tests/ApiTests.cs"));
+    }
+
+    [Fact]
     public void Tests_project_uses_project_reference_and_no_versions()
     {
         var project = Compose(Options(Preset.Full));
