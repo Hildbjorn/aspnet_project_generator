@@ -40,13 +40,22 @@ internal static class ToolRunner
         return await RunDotnetAsync(workingDirectory, runArgs, timeout, environment);
     }
 
-    public static async Task<(int Code, string StdOut, string StdErr)> RunDotnetAsync(
+    public static Task<(int Code, string StdOut, string StdErr)> RunDotnetAsync(
         string workingDirectory,
         IReadOnlyList<string> args,
         TimeSpan timeout,
+        IReadOnlyDictionary<string, string?>? environment = null) =>
+        RunProcessAsync("dotnet", args, workingDirectory, timeout, environment);
+
+    /// <summary>Запускает произвольный процесс (например, установленный <c>apg</c>) без shell.</summary>
+    public static async Task<(int Code, string StdOut, string StdErr)> RunProcessAsync(
+        string fileName,
+        IReadOnlyList<string> args,
+        string workingDirectory,
+        TimeSpan timeout,
         IReadOnlyDictionary<string, string?>? environment = null)
     {
-        var startInfo = new ProcessStartInfo("dotnet")
+        var startInfo = new ProcessStartInfo(fileName)
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -78,7 +87,7 @@ internal static class ToolRunner
         }
 
         using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("Не удалось запустить dotnet.");
+            ?? throw new InvalidOperationException($"Не удалось запустить {fileName}.");
 
         var stdoutTask = process.StandardOutput.ReadToEndAsync();
         var stderrTask = process.StandardError.ReadToEndAsync();

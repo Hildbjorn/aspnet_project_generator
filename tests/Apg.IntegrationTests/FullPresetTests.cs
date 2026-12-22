@@ -77,5 +77,15 @@ public class FullPresetTests
         Assert.True(
             tests.Code == 0,
             $"тесты сгенерированного проекта упали.{Environment.NewLine}stdout: {tests.StdOut}{Environment.NewLine}stderr: {tests.StdErr}");
+
+        // Фича format: стиль и пробелы уже выровнены генератором.
+        var format = await ToolRunner.RunDotnetAsync(
+            target,
+            ["format", name + ".sln", "whitespace", "--verify-no-changes", "--no-restore"],
+            TimeSpan.FromMinutes(5));
+
+        Assert.True(
+            format.Code == 0,
+            $"dotnet format нашёл расхождения.{Environment.NewLine}stdout: {format.StdOut}{Environment.NewLine}stderr: {format.StdErr}");
     }
 }
