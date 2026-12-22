@@ -48,7 +48,8 @@ Linux / macOS:
 Параметры:
   --target DIR      каталог проекта (по умолчанию текущий)
   --name NAME       имя проекта (C#-идентификатор)
-  --port PORT       порт dev-сервера (по умолчанию 8000)
+  --port PORT       порт dev-сервера (по умолчанию 8000; если занят —
+                    берётся следующий свободный)
   --preset NAME     шаблон: plain, minimal, standard, chartjs, full
                     (по умолчанию standard)
   --auth MODE       identity или custom (по умолчанию custom)
