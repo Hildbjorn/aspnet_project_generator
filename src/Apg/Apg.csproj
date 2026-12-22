@@ -1,0 +1,54 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Apg</RootNamespace>
+    <AssemblyName>apg</AssemblyName>
+
+    <!-- Global tool -->
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>apg</ToolCommandName>
+    <PackageId>Apg.Tool</PackageId>
+    <Version>0.1.0</Version>
+    <Description>Генератор готовых ASP.NET Core проектов: мастер, каркас, EF Core, Identity, запуск в браузере.</Description>
+    <PackageTags>dotnet;tool;aspnetcore;generator;scaffold</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RollForward>LatestMajor</RollForward>
+
+    <!-- npm-подобные лишние файлы в пакет не тащим -->
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <ScaffoldDir>$(MSBuildThisFileDirectory)../../scaffold/</ScaffoldDir>
+    <ScaffoldZip>$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/scaffold.zip</ScaffoldZip>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Файл создаёт таргет PackScaffold до PrepareResourceNames; здесь только регистрация. -->
+    <EmbeddedResource Include="$(ScaffoldZip)" LogicalName="Apg.Resources.scaffold.zip" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <!--
+    Пакует scaffold/ в zip и встраивает его в сборку.
+    Выполняется до PrepareResourceNames, чтобы EmbeddedResource попал в манифест.
+  -->
+  <Target Name="PackScaffold" BeforeTargets="PrepareResourceNames">
+    <ItemGroup>
+      <ScaffoldFiles Include="$(ScaffoldDir)**/*" />
+    </ItemGroup>
+    <Error Condition="'@(ScaffoldFiles)' == ''" Text="Каталог scaffold пуст: $(ScaffoldDir)" />
+    <MakeDir Directories="$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/" />
+    <ZipDirectory SourceDirectory="$(ScaffoldDir)" DestinationFile="$(ScaffoldZip)" Overwrite="true" />
+  </Target>
+
+  <Target Name="CleanScaffoldZip" AfterTargets="Clean">
+    <Delete Files="$(ScaffoldZip)" />
+  </Target>
+
+</Project>
