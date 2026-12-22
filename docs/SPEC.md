@@ -374,7 +374,7 @@ aspnet_project_generator/
 3. DataProtection: `PersistKeysToFileSystem(Path.Combine(dataDir, "keys"))` + `SetApplicationName("__PROJECT_NAME__")`.
 4. Identity (маркеры режимов) + явные `PasswordOptions` (§8.3) + `ConfigureApplicationCookie` с `LoginPath`/`AccessDeniedPath`/`SlidingExpiration` и `OnRedirectToLogin` → 401 для `/api/*`.
 5. `AddStatelessCaptcha(...)`, `AddScoped<ICaptchaService, CaptchaService>()`, `AddSingleton<IEmailSender<ApplicationUser>, DevEmailSender>()`.
-6. `app.UseStatusCodePagesWithReExecute("/Error", "?code={0}")`, `app.UseStaticFiles()`, `app.UseRouting()`, `app.UseAuthentication()`, `app.UseAuthorization()`, `app.MapRazorPages()`, `app.MapCaptchaEndpoints()`, маркер `api` → `app.MapApiEndpoints()`.
+6. `app.UseStatusCodePagesWithReExecute("/Error", "?code={0}")`, `app.UseStaticFiles()`, `app.UseRouting()`, `app.UseAuthentication()`, `app.UseAuthorization()`, `app.MapRazorPages()`, `app.MapCaptchaEndpoints()`, маркер `auth_custom` → `app.MapAvatarEndpoints()`, маркер `api` → `app.MapApiEndpoints()`.
 7. `if (args.Contains("--seed-admin")) { await app.MigrateAndSeedAsync(); return; }` и `if (args.Contains("--send-test-email")) { await app.SendTestEmailAsync(адрес); return; }` **до** `app.Run()`. В Development — `db.Database.Migrate()` при старте; служебные команды Kestrel не запускают.
 8. `public partial class Program { }` в конце файла (для `WebApplicationFactory`).
 
@@ -393,18 +393,27 @@ Layout: `_Layout.cshtml` + `_Header`, `_NavLinks`, `_Footer`, `_Favicons` (favic
 
 `_ViewImports`/`_ViewStart`, `Error.cshtml(.cs)` (код статуса из query). `_ValidationScriptsPartial` **не используется** (нет jQuery).
 
+`Pages/Account/` в базе содержит общие для обоих режимов страницы: `Logout`, `Users`, `PasswordReset`, `PasswordResetConfirm`, `AccessDenied`; flash-сообщения выводятся партиалом `Shared/_Messages.cshtml`. `Services/RussianIdentityErrorDescriber.cs` переводит ошибки Identity. Зависящие от режима страницы (`Login`, `Signup`, `Profile`, `ConfirmEmail`) и `Endpoints/AvatarEndpoints.cs` лежат в `features/auth_identity` / `features/auth_custom` (§11.3–11.4).
+
 ### 11.2 `plain`
 
 Свой `Program.cs` (minimal API, `MapGet("/", ...)` с заглушкой), `csproj`, `appsettings.json`, `launchSettings.json`, `.gitignore`, README, `global.json`. Без EF/Identity/статики/капчи/админа. Секретов нет, `--seed-admin` не поддерживается.
 
 ### 11.3 `auth_identity`
 
-`Pages/Account/{Login,Signup,Logout,Profile,Users,PasswordReset,PasswordResetConfirm,ConfirmEmail,AccessDenied}.cshtml(.cs)`. Письма отправляются общим `DevEmailSender` из базы (§11.1) — отдельный отправитель не нужен.
-Поля: `Username`, `Email`, `Password`, `ConfirmPassword`; профиль — username, e-mail, имя, фамилия; список пользователей — таблица (username, e-mail, роли, дата) с пагинацией не требуется. E-mail не обязателен к подтверждению; капча на регистрации; сброс пароля — через dev-почту.
+`Pages/Account/{Login,Signup,Logout,Profile,Users,PasswordReset,PasswordResetConfirm,ConfirmEmail,AccessDenied}.cshtml(.cs)` с явными маршрутами `@page "/account/..."` (не стандартный `Areas/Identity`, не `AddDefaultIdentity`). Письма отправляются общим `DevEmailSender` из базы (§11.1) — отдельный отправитель не нужен.
+Вход: `FindByNameAsync` + `PasswordSignInAsync` (lockout после 5 попыток, «Запомнить меня»), после успеха — `ReturnUrl`, если он локальный.
+Регистрация: `Username`, `Email`, `Password`, `ConfirmPassword`, имя и фамилия; капча обязательна (§13), после создания пользователь сразу авторизован и попадает в профиль.
+Профиль: username, e-mail, имя, фамилия; смена username/e-mail — через `SetUserNameAsync`/`SetEmailAsync`; ссылка на смену пароля.
+Список пользователей: таблица (username, e-mail, роли, дата) без пагинации, доступ только роли `Administrator`; остальным — `/account/access-denied`.
+E-mail не обязателен к подтверждению (`RequireConfirmedAccount=false`), страница `ConfirmEmail` носит справочный характер. Сброс пароля — через dev-почту, ответ одинаков для существующего и неизвестного адреса.
+Ошибки Identity локализованы: `RussianIdentityErrorDescriber` в `Services/`; локальные правила пароля — `PasswordRules` (8 символов, цифра, строчная, заглавная, спецсимвол).
 
 ### 11.4 `auth_custom`
 
-То же + `ApplicationUser : IdentityUser<Guid>` с `DisplayName`, `Company`, `Phone`, `AvatarPath`, `CreatedAt`; `IdentityRole<Guid>`; `UserName = Email`; вход по e-mail; `RequireConfirmedAccount=true`; подтверждение и сброс через dev-почту; аватар — в `App_Data/uploads/avatars` (не в `wwwroot`), отдаётся endpoint'ом с проверкой владельца. Регистрация с капчей, письмо подтверждения пишется в `App_Data/emails`.
+То же + `ApplicationUser : IdentityUser<Guid>` с `DisplayName`, `Company`, `Phone`, `AvatarPath`, `CreatedAt`; `IdentityRole<Guid>`; `UserName = Email`; вход по e-mail (`FindByEmailAsync` + `CheckPasswordAsync` + `SignInAsync`, счётчик неудач и блокировка); `RequireConfirmedAccount=true`.
+Регистрация: e-mail, отображаемое имя, компания, телефон, пароль, капча; после создания пишется письмо подтверждения в `App_Data/emails`, пользователь попадает на `ConfirmEmail` (без токена — «проверьте почту», с токеном — подтверждение либо ошибка).
+Профиль: отображаемое имя, компания, телефон и аватар; e-mail меняется только администратором (это логин). Аватар — в `App_Data/uploads/avatars` (не в `wwwroot`), принимаются PNG/JPEG/WebP до 2 МБ, отдаётся `GET /account/avatar` с проверкой владельца или роли `Administrator`. Подтверждение и сброс пароля — через dev-почту.
 
 ### 11.5 `api`
 
@@ -434,18 +443,22 @@ builder.Services.ConfigureApplicationCookie(o => o.Events.OnRedirectToLogin = ct
 
 ### 11.7 `tests`
 
-xUnit + `WebApplicationFactory<Program>` (`public partial class Program`), отдельная SQLite-БД в temp на прогон (не in-memory: нужны миграции Identity), удаление файла в `Dispose`. Тестовая фабрика:
-- переопределяет `ConnectionStrings:Default` и отключает `App:SeedAdmin`;
-- подменяет `IStatelessCaptcha` фейком с фиксированным кодом (регистрация через DI, без статики);
-- создаёт тестового админа через `UserManager` (подтверждённого), чтобы не зависеть от почты.
+xUnit + `WebApplicationFactory<Program>` (`public partial class Program`), отдельная SQLite-БД в temp на прогон (не in-memory: нужны миграции Identity), удаление файла в `Dispose` после `SqliteConnection.ClearAllPools()`. Тестовая фабрика (`Support/TestAppFactory.cs`):
+- переопределяет `ConnectionStrings:Default` через `ConfigureAppConfiguration` и отключает `App:SeedAdmin` (в памяти, поверх appsettings);
+- подменяет `ICaptchaService` фейком с фиксированным кодом (`Support/FakeCaptchaService.cs`): токен и картинка свои, проверяется вся цепочка «cookie → форма → сервис»; в тестах используется реальный `GET /captcha-image`;
+- создаёт пользователей напрямую через `UserManager` (подтверждённых) и выдаёт роль `Administrator`, чтобы не зависеть от почты.
 
-Сценарии:
+Сценарии (`AccountTests`, `ApiTests`):
 - `/` → 200; `/error` → страница ошибки;
 - `/api/health` → 200 (при `api`);
 - `/api/me` без куки → 401; с логином → 200;
-- регистрация без капчи → ошибка, с капчей → успех;
-- вход/выход; `/account/profile` без входа → 302 на `/account/login`; `/account/users` не-админом → 302 на `/account/access-denied`;
-- для `custom`: регистрация → письмо в `App_Data/emails` → подтверждение по токену → вход.
+- страницы `/account/*` анонимно → 200, `/account/profile` без входа → 302 на `/account/login`;
+- регистрация без капчи → ошибка, с капчей → успех (в `identity` — сразу вход, в `custom` — письмо и ожидание подтверждения);
+- вход/выход; `/account/users` не-админом → `/account/access-denied`, админом → 200;
+- сброс пароля: письмо → ссылка → новый пароль → вход;
+- для `custom`: подтверждение по ссылке из письма, загрузка аватара и запрет чужого аватара.
+
+Сгенерированный набор проверяется интеграционным тестом генератора (`AccountPagesTests`): `apg --preset minimal --auth <mode> --tests` → `dotnet test` в созданном решении зелёный.
 
 ### 11.8 `format`
 
@@ -498,7 +511,7 @@ xUnit + `WebApplicationFactory<Program>` (`public partial class Program`), от�
 - Пакет в `Directory.Packages.props`; версия пиньится (6.1.0, MIT, `net8.0`/`net10.0`).
 - Режим **stateless** (`AddStatelessCaptcha`) — без сессии и Redis; токен шифруется DataProtection, поэтому ключи должны персиститься (§12.1).
 - У пакета **нет** middleware для картинки: `IStatelessCaptcha.GenerateCaptcha(w, h)` возвращает `{ Token, ImageBytes }`, валидация — `Validate(code, token)`. Поэтому:
-  - `GET /captcha-image` (свой endpoint) отдаёт PNG и ставит HttpOnly-cookie с токеном (`Path=/account`, `SameSite=Lax`, `Max-Age=300`);
+  - `GET /captcha-image` (свой endpoint) отдаёт PNG и ставит HttpOnly-cookie с токеном (`Path=/`, `SameSite=Lax`, `Max-Age=300`);
   - форма отправляет только код; страница берёт токен из cookie и вызывает `Validate`;
   - обновление картинки — `<img src="/captcha-image?t=...">` (cache-buster), без JS и jQuery;
   - при успехе cookie удаляется, при ошибке — сообщение и новая картинка. Оговорка: stateless-токен живёт до истечения `TokenExpiration`, поэтому «одноразовость» обеспечивается на уровне UX (удаление cookie), а не криптографически — для стартера это приемлемо.
@@ -552,9 +565,9 @@ xUnit + `WebApplicationFactory<Program>` (`public partial class Program`), от�
 | **5. Фичи** | `api`, `chartjs`, `tests`, `format`; README по фичам | `--preset full` проходит `dotnet test`, `/api/*` и диаграмма работают |
 | **6. Релиз** | `--self-test`, упаковка, docs, матрица проверок, `--no-color` | `apg --self-test` = 0; пакет ставится глобально; документация полная |
 
-Статус: фазы 0–3 закрыты: работают `plain`/`minimal`/`standard`/`chartjs`/`full`, миграции и сид администратора. Дальше — страницы авторизации (фаза 4) и расширенные сценарии тестов/README по фичам (фаза 5).
+Статус: фазы 0–4 закрыты: работают `plain`/`minimal`/`standard`/`chartjs`/`full`, миграции, сид администратора и все страницы аккаунта в обоих режимах. Дальше — расширенные сценарии тестов/README по фичам (фаза 5).
 
-Оценка: **20–30 рабочих дней** для одного разработчика; критический путь — фаза 4 (два режима с разными моделями данных, 9 страниц × 2, письма, капча). Фазы 0–3 дают рабочий `plain`/`minimal` примерно к 10–12-му дню.
+Оценка: **20–30 рабочих дней** для одного разработчика; критический путь — фаза 4 (два режима с разными моделями данных, 9 страниц × 2, письма, капча). Фазы 0–3 дают рабочий `plain`/`minimal` примерно к 10–12-му дню; фаза 4 добавляет вход/регистрацию, профиль и админ-список в обоих режимах.
 
 ---
 

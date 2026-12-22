@@ -2,7 +2,7 @@
 
 `apg` — генератор готовых ASP.NET Core-проектов: мастер задаёт несколько вопросов, инструмент создаёт каркас, собирает решение, запускает сайт и открывает браузер.
 
-> Текущее состояние — фазы 0–3: работают все пресеты, миграции и создание администратора. Страницы входа/регистрации появятся в фазе 4.
+> Текущее состояние — фазы 0–4: работают все пресеты, миграции, создание администратора и страницы аккаунта в обоих режимах авторизации. Дальше — расширенные сценарии тестов и README по фичам (фаза 5).
 
 ## Требования
 
@@ -118,19 +118,42 @@ apg --name MyShop --preset full --auth custom --yes --no-browser
 
 - решение `<Name>.sln` (формат `.sln`, не `.slnx`) и `src/<Name>/<Name>.csproj`;
 - `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `.config/dotnet-tools.json`;
-- для не-`plain`: EF Core/SQLite, Identity, капча, Razor-лендинг, локальная статика Bootstrap/Icons/HTMX/шрифтов, `App_Data/` для базы и ключей;
+- для не-`plain`: EF Core/SQLite, Identity, капча, Razor-лендинг, страницы аккаунта (`Pages/Account/`), локальная статика Bootstrap/Icons/HTMX/шрифтов, `App_Data/` для базы и ключей;
 - готовая миграция `InitialCreate` под выбранный режим auth (`Data/Migrations/`) — EF-инструменты для первого запуска не нужны;
 - для `plain`: один `MapGet("/", ...)` и минимальные конфиги без EF, Identity и статики;
 - по фичам: `Endpoints/ApiEndpoints.cs`, Chart.js, xUnit-проект, `.editorconfig`.
 
 После записи выполняются `dotnet new sln`, `dotnet sln add`, `dotnet restore`, `dotnet build` и `dotnet test` (если включена фича `tests`), затем сид администратора. Затем стартует `dotnet watch run` на выбранном `--port`; готовность проверяется запросом `GET /`, после чего открывается браузер. `Ctrl+C` останавливает сервер.
 
+## Вход, регистрация и профиль
+
+Страницы аккаунта одинаковы по маршрутам в обоих режимах (`identity` и `custom`), различаются моделью данных и способом входа:
+
+| Маршрут | Назначение |
+|---|---|
+| `/account/login` | вход: логин (`identity`) или e-mail (`custom`) |
+| `/account/signup` | регистрация с капчей |
+| `/account/logout` | выход (POST; GET перенаправляет на главную) |
+| `/account/profile` | профиль: `username`/e-mail и имя с фамилией (`identity`), отображаемое имя, компания, телефон и аватар (`custom`) |
+| `/account/users` | список пользователей, только роль `Administrator` |
+| `/account/password-reset` | запрос ссылки для смены пароля |
+| `/account/password-reset/confirm` | установка нового пароля по ссылке из письма |
+| `/account/confirm-email` | подтверждение почты (`custom`); в `identity` страница носит справочный характер |
+| `/account/access-denied` | нет прав на раздел |
+
+- Капча (`/captcha-image`, пакет `Edi.Captcha`, stateless) есть только на регистрации: код с картинки обновляется по кнопке, при ошибке показывается сообщение и новая картинка.
+- Письма (подтверждение адреса, сброс пароля) пишутся в `src/<Name>/App_Data/emails/*.eml` — SMTP не нужен. В режиме `custom` без подтверждения почты вход не выполняется.
+- Аватар (`custom`) хранится в `App_Data/uploads/avatars` (не в `wwwroot`) и отдаётся по `/account/avatar`; чужие аватары видит только администратор.
+- Для `/api/*` без входа возвращается `401`, а не редирект на HTML-логин.
+
+
 ## База, администратор и почта
 
 - база: `src/<Name>/App_Data/app.db`, создаётся миграциями при старте в Development;
 - повторный сид безопасен: `dotnet run --project src/<Name> -- --seed-admin` (креды из user-secrets, только Development, либо из `App__SeedAdmin__*`);
-- dev-почта: `dotnet run --project src/<Name> -- --send-test-email user@example.com` пишет `App_Data/emails/*.eml`;
-- `.gitignore` уже исключает `App_Data/`.
+- вход администратором: логин из сида и пароль, который вы задали при генерации; роль `Administrator` даёт доступ к `/account/users`;
+- dev-почта: `dotnet run --project src/<Name> -- --send-test-email user@example.com` пишет `App_Data/emails/*.eml`; письма регистрации и сброса пароля появляются там же;
+- `.gitignore` уже исключает `App_Data/` (база, ключи DataProtection, письма, аватары).
 
 Полная структура и состав страниц — в [`SPEC.md`](SPEC.md), разделы 5, 8, 11 и 12.
 
