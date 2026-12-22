@@ -124,7 +124,7 @@ dotnet build src/Apg -v:diag | Select-String -Pattern 'scaffold|ManifestResource
 ## Тесты
 
 - **Unit** (`Apg.Tests`) вызывают `ApgApp.Run(args, output, error)` с `StringWriter` — быстро и без процессов.
-- **Integration** (`Apg.IntegrationTests`) запускают `dotnet run --project src/Apg --no-build -- <args>`. Поэтому перед `dotnet test --no-build` нужен `dotnet build` в конфигурации Debug: тесты не собирают инструмент сами. Сквозные тесты (`GeneratedProjectTests`) генерируют `plain` и `minimal` в temp, собирают их и проверяют `GET /` на запущенном сайте; `DataAndAdminTests` дополнительно проверяет миграции, сид администратора через user-secrets, dev-почту и авто-миграцию в Development, читая `App_Data/app.db` через `Microsoft.Data.Sqlite`; `AccountPagesTests` собирает `minimal --tests` в обоих режимах auth, проверяет маршруты `/account/*` на живом сайте и прогоняет `dotnet test` внутри сгенерированного решения; `FullPresetTests` делает то же для `full` и дополнительно проверяет `/api/*`, `canvas` Chart.js и разделы README по фичам.
+- **Integration** (`Apg.IntegrationTests`) запускают `dotnet run --project src/Apg --no-build -- <args>`. Поэтому перед `dotnet test --no-build` нужен `dotnet build` в конфигурации Debug: тесты не собирают инструмент сами. Сквозные тесты (`GeneratedProjectTests`) генерируют `plain` и `minimal` в temp, собирают их и проверяют `GET /` на запущенном сайте; `DataAndAdminTests` дополнительно проверяет миграции, сид администратора через user-secrets, dev-почту и авто-миграцию в Development, читая `App_Data/app.db` через `Microsoft.Data.Sqlite`; `AccountPagesTests` собирает `minimal --tests` в обоих режимах auth, проверяет маршруты `/account/*` на живом сайте и прогоняет `dotnet test` внутри сгенерированного решения; `FullPresetTests` делает то же для `full` и дополнительно проверяет `/api/*`, `canvas` Chart.js и разделы README по фичам; `PackagingTests` собирает `Apg.Tool.*.nupkg`, ставит его во временный `--tool-path` и прогоняет `apg --version` и `apg --self-test` из установленного пакета.
 
 Страницы аккаунта живут в двух слоях: общие (`Logout`, `Users`, `PasswordReset`, `PasswordResetConfirm`, `AccessDenied`) — в `scaffold/base/src/__PROJECT_NAME__/Pages/Account/`, а зависящие от режима (`Login`, `Signup`, `Profile`, `ConfirmEmail`, `Endpoints/AvatarEndpoints.cs` для `custom`) — в `scaffold/features/auth_identity|auth_custom`. Тесты сгенерированного проекта (`scaffold/features/tests/.../AccountTests.cs`) размечаются теми же маркерами, поэтому один файл компилируется под оба режима.
 
@@ -159,15 +159,17 @@ dotnet pack src/Apg -o artifacts
 dotnet tool install --global --add-source ./artifacts Apg.Tool
 ```
 
-`Apg.Tool` содержит README (через `PackageReadmeFile`) и symbols-пакет.
+`Apg.Tool` содержит README (через `PackageReadmeFile`) и symbols-пакет. Быстрая ручная перепаковка scaffold без пакета — `pwsh tools/pack-scaffold.ps1` (в CI не нужна).
 
 ## CI
 
-`.github/workflows/ci.yml`: Windows + Ubuntu, SDK 10.0.x, шаги `restore` → `build -warnaserror` → `test` → `--self-test`. Локально те же шаги:
+`.github/workflows/ci.yml`: Windows + Ubuntu, SDK 10.0.x, шаги `restore` → `build -warnaserror` → `format --verify-no-changes` → `test` → `pack` → `--self-test`; `.nupkg` сохраняется артефактом. Локально те же шаги:
 
 ```powershell
 dotnet build --no-restore -warnaserror
+dotnet format AspNetProjectGenerator.sln --verify-no-changes --no-restore
 dotnet test --no-build
+dotnet pack src/Apg -c Release -o artifacts
 dotnet run --project src/Apg --no-build -- --self-test
 ```
 

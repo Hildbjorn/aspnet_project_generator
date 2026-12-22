@@ -529,6 +529,8 @@ xUnit + `WebApplicationFactory<Program>` (`public partial class Program`), от�
 
 **Integration (`Apg.IntegrationTests`):** нон-интерактивная генерация (`--name`, `--yes`, `APG_ADMIN_PASSWORD`) в temp. Матрица — сокращённая: `plain`, `minimal/custom`, `minimal/identity`, `full/custom`; остальные комбинации — рендер-тест без сборки. Для каждой: `dotnet build`, `dotnet test` при `tests`, старт на свободном порту с `ASPNETCORE_URLS`, `GET /`=200, `/captcha-image`=200 при auth; отсутствие плейсхолдеров; отсутствие файлов выключенных фич и запрещённых файлов (`jquery`, `site.css`, `Privacy`).
 
+**Integration, страницы и фичи:** `AccountPagesTests` генерирует `minimal --tests` в обоих режимах auth, проверяет страницы `/account/*` на живом сайте и прогоняет `dotnet test` в созданном решении; `FullPresetTests` делает то же для `full`, проверяет `/api/health`, 401 у `/api/me`, ассеты Chart.js, README по фичам и `dotnet format --verify-no-changes`; `PackagingTests` собирает `Apg.Tool.*.nupkg`, ставит его во временный `--tool-path` и прогоняет `apg --version` и `apg --self-test` из установленного пакета.
+
 **Integration, данные (`DataAndAdminTests`):** генерация с админом создаёт `App_Data/app.db`; в `AspNetUsers` есть подтверждённый пользователь с хэшем пароля и ролью `Administrator`; повторный `--seed-admin` без env работает из user-secrets и не плодит дубликатов; `--send-test-email` пишет `.eml` в `App_Data/emails`; после удаления базы старт в Development применяет миграции заново.
 
 **Self-test:** целостность `scaffold.zip`; наличие ключевых файлов и ассетов (CSS/JS/шрифты/favicon); баланс и имена маркеров; отсутствие `__*__`; рендер scaffold во temp со всеми фичами и проверка состава (файлы включённых фич есть, выключенных — нет); отсутствие jQuery; `--self-test` не пишет в целевой каталог и возвращает 0.
@@ -538,7 +540,7 @@ xUnit + `WebApplicationFactory<Program>` (`public partial class Program`), от�
 ## 15. CI
 
 - `windows-latest` + `ubuntu-latest`, .NET SDK 10 (11 — отдельная job по желанию).
-- Шаги: `restore` → `build -warnaserror` (инструмент) → unit → `dotnet pack` (zip собирается MSBuild-таргетом) → integration (`--no-browser`, `--yes`) → `apg --self-test`.
+- Шаги: `restore` → `build -warnaserror` (инструмент) → `dotnet format --verify-no-changes` → `dotnet test` (unit + integration) → `dotnet pack` (`zip` собирается MSBuild-таргетом) → `apg --self-test`; `.nupkg` уходит артефактом job.
 - `tools/pack-scaffold.ps1` — только для ручной перепаковки; сборка и пакет не зависят от него.
 - Кэш NuGet; артефакт `.nupkg` на тег; отдельный шаг `dotnet format --verify-no-changes` для сгенерированного `full` (в integration).
 
@@ -547,7 +549,7 @@ xUnit + `WebApplicationFactory<Program>` (`public partial class Program`), от�
 ## 16. Упаковка и релиз
 
 - `dotnet pack src/Apg` → `Apg.Tool.<version>.nupkg`; zip детерминированный (фиксированные timestamps), иначе пакет «шумит» в diff.
-- Локальная проверка: `dotnet tool install -g --add-source ./artifacts Apg.Tool`.
+- Локальная проверка: `dotnet tool install -g --add-source ./artifacts Apg.Tool`, затем `apg --version` и `apg --self-test`. То же автоматически делает `PackagingTests` во временном `--tool-path`.
 - Публикация в NuGet + GitHub Release.
 - Версионирование: `0.1.0` (прототип) → `1.0.0` (паритет v1) → далее semver.
 - `dist/README.txt`-аналог: краткая памятка в release notes.
@@ -566,7 +568,7 @@ xUnit + `WebApplicationFactory<Program>` (`public partial class Program`), от�
 | **5. Фичи** | `api`, `chartjs`, `tests`, `format`; README по фичам | `--preset full` проходит `dotnet test`, `/api/*` и диаграмма работают |
 | **6. Релиз** | `--self-test`, упаковка, docs, матрица проверок, `--no-color` | `apg --self-test` = 0; пакет ставится глобально; документация полная |
 
-Статус: фазы 0–5 закрыты: работают `plain`/`minimal`/`standard`/`chartjs`/`full`, миграции, сид администратора, все страницы аккаунта и фичи (`api`, `chartjs`, `tests`, `format`). Дальше — релиз (фаза 6): пакет, матрица проверок и финальная документация.
+Статус: фазы 0–6 закрыты: работают все пресеты, миграции, сид администратора, страницы аккаунта, фичи (`api`, `chartjs`, `tests`, `format`); `apg --self-test` = 0, пакет собирается и ставится как tool. Дальше — публикация в NuGet и тег релиза.
 
 Оценка: **20–30 рабочих дней** для одного разработчика; критический путь — фаза 4 (два режима с разными моделями данных, 9 страниц × 2, письма, капча). Фазы 0–3 дают рабочий `plain`/`minimal` примерно к 10–12-му дню; фаза 4 добавляет вход/регистрацию, профиль и админ-список в обоих режимах.
 
@@ -635,17 +637,17 @@ xUnit + `WebApplicationFactory<Program>` (`public partial class Program`), от�
 
 ## 21. Приложение B: чеклист первого коммита
 
-- [ ] Установить .NET SDK 10, проверить `dotnet --list-sdks`
-- [ ] `dotnet new sln -n AspNetProjectGenerator --format sln`
-- [ ] `dotnet new console -n Apg -o src/Apg` + `net10.0`, `RollForward=LatestMajor`, `PackAsTool`, `ToolCommandName=apg`
-- [ ] `tests/Apg.Tests` (xunit), `tests/Apg.IntegrationTests`
-- [ ] `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `.gitignore`
-- [ ] `scaffold/` скелет (`base`, `plain`, `features/*`, `migrations/*`)
-- [ ] MSBuild-таргет `pack-scaffold` + embedded resource; `apg --self-test` (пустой)
-- [ ] `apg --version`, `apg --help`, `apg --dry-run`
-- [ ] CI-скелет (`build` + `unit`)
-- [ ] README с быстрым стартом и картой решений
-- [ ] Зафиксировать в README базовый commit референса (`9f42ed7`)
+- [x] Установить .NET SDK 10, проверить `dotnet --list-sdks`
+- [x] `dotnet new sln -n AspNetProjectGenerator --format sln`
+- [x] `dotnet new console -n Apg -o src/Apg` + `net10.0`, `RollForward=LatestMajor`, `PackAsTool`, `ToolCommandName=apg`
+- [x] `tests/Apg.Tests` (xunit), `tests/Apg.IntegrationTests`
+- [x] `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `.gitignore`
+- [x] `scaffold/` скелет (`base`, `plain`, `features/*`, `migrations/*`)
+- [x] MSBuild-таргет `pack-scaffold` + embedded resource; `apg --self-test` (пустой)
+- [x] `apg --version`, `apg --help`, `apg --dry-run`
+- [x] CI-скелет (`build` + `unit`)
+- [x] README с быстрым стартом и картой решений
+- [x] Зафиксировать в README базовый commit референса (`9f42ed7`)
 
 ---
 

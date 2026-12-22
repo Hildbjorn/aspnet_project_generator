@@ -36,6 +36,7 @@ dotnet tool install --global Apg.Tool
 
 ```powershell
 apg --version
+apg --self-test
 ```
 
 ## Быстрый старт (из исходников)
