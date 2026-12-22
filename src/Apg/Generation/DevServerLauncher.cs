@@ -11,7 +11,7 @@ namespace Apg.Generation;
 /// </summary>
 public sealed class DevServerLauncher(TextWriter output, TextWriter error)
 {
-    private static readonly TimeSpan ReadyTimeout = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan ReadyTimeout = TimeSpan.FromSeconds(30);
 
     public async Task<int> RunAsync(
         ComposedProject project,
@@ -65,7 +65,9 @@ public sealed class DevServerLauncher(TextWriter output, TextWriter error)
             {
                 if (!process.HasExited)
                 {
-                    error.WriteLine($"Сервер не ответил за {ReadyTimeout.TotalSeconds:0} с: {url}");
+                    error.WriteLine(
+                        $"Сервер не ответил за {ReadyTimeout.TotalSeconds:0} с: {url}. " +
+                        "Проверьте вывод dotnet watch выше: обычно это занятый порт или ошибка сборки.");
                 }
 
                 return 1;

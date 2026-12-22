@@ -133,6 +133,27 @@ public static class ApgApp
             }
 
             started.Stop();
+
+            // Порт мог занять другой процесс (часто на 8000 висит второй
+            // dev-сервер): берём следующий свободный, чтобы сайт всё равно открылся.
+            if (options.RunServer)
+            {
+                var freePort = NetworkPort.FindFree(options.Port);
+                if (freePort == 0)
+                {
+                    error.WriteLine(
+                        $"Порты {options.Port}–{Math.Min(65535, options.Port + NetworkPort.DefaultAttempts - 1)} заняты. " +
+                        "Освободите порт или укажите другой --port.");
+                    return ExitCodes.Failure;
+                }
+
+                if (freePort != options.Port)
+                {
+                    output.WriteLine($"Порт {options.Port} занят — использую {freePort}.");
+                    options = options with { Port = freePort };
+                }
+            }
+
             WriteSummary(options, output, started.Elapsed);
 
             if (options.RunServer)

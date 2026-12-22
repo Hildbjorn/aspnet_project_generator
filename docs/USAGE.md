@@ -82,7 +82,7 @@ dotnet run --project src/Apg -- --self-test
 |---|---|
 | `--target DIR` | каталог проекта (по умолчанию текущий) |
 | `--name NAME` | имя проекта (C#-идентификатор) |
-| `--port PORT` | порт dev-сервера, по умолчанию `8000` |
+| `--port PORT` | порт dev-сервера, по умолчанию `8000`; если занят — берётся следующий свободный |
 | `--preset plain / minimal / standard / chartjs / full` | состав проекта, по умолчанию `standard` |
 | `--auth identity / custom` | режим авторизации, по умолчанию `custom` |
 | `--api/--no-api`, `--chartjs/--no-chartjs`, `--tests/--no-tests`, `--format/--no-format` | переключатели фич |
