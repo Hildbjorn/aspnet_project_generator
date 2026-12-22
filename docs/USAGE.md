@@ -39,6 +39,18 @@ apg --version
 apg --self-test
 ```
 
+### Готовый single-file (аналог `dist/` из Django-версии)
+
+В репозитории есть `dist/start.bat`, `dist/start.sh` и краткая памятка `dist/README.txt`; сам исполняемый файл собирается перед релизом:
+
+```powershell
+pwsh tools/pack-dist.ps1                                   # текущая платформа
+pwsh tools/pack-dist.ps1 -Runtime win-x64,linux-x64        # несколько платформ
+pwsh tools/pack-dist.ps1 -SelfContained                    # ~70 МБ, .NET не нужен
+```
+
+В `dist/` появятся `apg.exe` (Windows) или `apg` (Linux/macOS) размером около 1 МБ; для запуска нужен .NET 10 runtime, SDK — только для сборки созданного проекта. Бинарники в git не коммитятся. Запуск: `dist\start.bat` или `./dist/start.sh`; аргументы передаются как обычно.
+
 ## Быстрый старт (из исходников)
 
 ```powershell

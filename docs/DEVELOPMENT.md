@@ -161,6 +161,8 @@ dotnet tool install --global --add-source ./artifacts Apg.Tool
 
 `Apg.Tool` содержит README (через `PackageReadmeFile`) и symbols-пакет. Быстрая ручная перепаковка scaffold без пакета — `pwsh tools/pack-scaffold.ps1` (в CI не нужна).
 
+Для релиза есть `pwsh tools/pack-dist.ps1`: публикует framework-dependent single-file в `dist/apg.exe` или `dist/apg` (аналог `dist/cdp.pyz` из Django-версии), `-SelfContained` — автономный вариант. Бинарники игнорируются git; `dist/start.bat`, `dist/start.sh` и `dist/README.txt` лежат в репозитории.
+
 ## CI
 
 `.github/workflows/ci.yml`: Windows + Ubuntu, SDK 10.0.x, шаги `restore` → `build -warnaserror` → `format --verify-no-changes` → `test` → `pack` → `--self-test`; `.nupkg` сохраняется артефактом. Локально те же шаги:

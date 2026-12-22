@@ -121,6 +121,8 @@ aspnet_project_generator/
 ├── tests/Apg.Tests/                    # unit
 ├── tests/Apg.IntegrationTests/         # генерация в temp + build/run
 ├── tools/pack-scaffold.ps1             # ручная перепаковка (в CI не нужна)
+├── tools/pack-dist.ps1                 # single-file apg в dist/ для релиза
+├── dist/                               # start.bat/start.sh и README.txt; бинарники не в git
 ├── .github/workflows/ci.yml
 ├── docs/{SPEC,USAGE,TROUBLESHOOTING,DEVELOPMENT}.md
 ├── Directory.Build.props
@@ -552,7 +554,7 @@ xUnit + `WebApplicationFactory<Program>` (`public partial class Program`), от�
 - Локальная проверка: `dotnet tool install -g --add-source ./artifacts Apg.Tool`, затем `apg --version` и `apg --self-test`. То же автоматически делает `PackagingTests` во временном `--tool-path`.
 - Публикация в NuGet + GitHub Release.
 - Версионирование: `0.1.0` (прототип) → `1.0.0` (паритет v1) → далее semver.
-- `dist/README.txt`-аналог: краткая памятка в release notes.
+- `dist/` — аналог `dist/cdp.pyz` из Django-версии: `pwsh tools/pack-dist.ps1` публикует framework-dependent single-file (`dist/apg.exe` для `win-x64`, `dist/apg` для `linux-x64`/`osx-arm64`), флаг `-SelfContained` даёт автономный вариант (~70 МБ). В репозитории лежат `dist/README.txt` (краткая памятка) и `dist/start.bat`/`start.sh`; сами бинарники игнорируются.
 
 ---
 

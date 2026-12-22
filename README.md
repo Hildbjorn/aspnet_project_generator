@@ -36,6 +36,8 @@ dotnet run --project src/Apg -- --preset minimal --name MyShop --admin-email adm
 apg --preset standard --auth custom --name MyShop
 ```
 
+Ещё вариант — single-file сборка в `dist/` (аналог `dist/` из Django-версии): `pwsh tools/pack-dist.ps1`, затем `dist\start.bat` или `./dist/start.sh`.
+
 Сервер поднимется на `http://127.0.0.1:8000`, браузер откроется автоматически. Флаг `--no-runserver` останавливает работу после сборки, `--dry-run` печатает полный список файлов без записи.
 
 ## Структура репозитория
@@ -49,6 +51,7 @@ src/Apg/                     инструмент (global tool, команда a
 tests/Apg.Tests/             unit-тесты (CLI, модель, маркеры, композиция)
 tests/Apg.IntegrationTests/  запуск инструмента и сгенерированных проектов
 scaffold/                    шаблоны: base, plain, features/*, migrations/*
+dist/                        start.bat/start.sh и README.txt для single-file сборки
 docs/                        SPEC, USAGE, DEVELOPMENT, TROUBLESHOOTING
 Directory.Build.props        общие настройки сборки
 Directory.Packages.props     Central Package Management
