@@ -119,12 +119,6 @@ public static class ApgApp
             return ExitCodes.Ok;
         }
 
-        if (DescribeNonEmptyTarget(options.TargetDirectory) is { } targetError)
-        {
-            error.WriteLine(targetError);
-            return ExitCodes.Usage;
-        }
-
         WriteStart(options, output);
 
         var started = System.Diagnostics.Stopwatch.StartNew();
@@ -183,20 +177,6 @@ public static class ApgApp
             EnvAdminPassword = Environment.GetEnvironmentVariable("APG_ADMIN_PASSWORD"),
             Prompt = new ConsolePrompt(plain),
         };
-    }
-
-    private static string? DescribeNonEmptyTarget(string targetDirectory)
-    {
-        if (!Directory.Exists(targetDirectory))
-        {
-            return null;
-        }
-
-        var entries = Directory.EnumerateFileSystemEntries(targetDirectory).Take(1).ToArray();
-        return entries.Length == 0
-            ? null
-            : $"Каталог не пуст: {targetDirectory}. Генератор пишет проект только в пустой каталог. " +
-              "Укажите другой --target или создайте новый каталог.";
     }
 
     private static void WriteStart(GenerationOptions options, TextWriter output)

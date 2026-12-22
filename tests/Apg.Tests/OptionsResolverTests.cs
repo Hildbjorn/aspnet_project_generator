@@ -392,6 +392,97 @@ public class OptionsResolverTests
         Assert.Equal(FrameworkChoice.Net11, result.Options!.Framework);
     }
 
+    [Fact]
+    public void Non_empty_working_directory_fails_without_target()
+    {
+        using var dir = new TempDirectory();
+        File.WriteAllText(Path.Combine(dir.Path, "apg.exe"), string.Empty);
+
+        var result = OptionsResolver.Resolve(Options(), Context(dir));
+
+        Assert.False(result.Success);
+        Assert.Contains(result.Errors, e => e.Contains("не пуст"));
+    }
+
+    [Fact]
+    public void Non_empty_explicit_target_fails_before_questions()
+    {
+        using var dir = new TempDirectory();
+        File.WriteAllText(Path.Combine(dir.Path, "keep.txt"), "x");
+
+        // FakePrompt без заготовленных ответов бросит исключение, если мастер
+        // всё-таки начнёт спрашивать пароль или пресет.
+        var result = OptionsResolver.Resolve(
+            Options(target: dir.Path),
+            Context(dir, interactive: true, prompt: new FakePrompt()));
+
+        Assert.False(result.Success);
+        Assert.Contains(result.Errors, e => e.Contains("не пуст"));
+    }
+
+    [Fact]
+    public void Dry_run_allows_non_empty_working_directory()
+    {
+        using var dir = new TempDirectory();
+        File.WriteAllText(Path.Combine(dir.Path, "apg.exe"), string.Empty);
+
+        var result = OptionsResolver.Resolve(
+            Options(),
+            Context(dir, allowNonEmptyTarget: true));
+
+        Assert.True(result.Success, string.Join("; ", result.Errors));
+        Assert.Equal(dir.Path, result.Options!.TargetDirectory);
+    }
+
+    [Fact]
+    public void Interactive_master_suggests_subfolder_for_busy_directory()
+    {
+        using var dir = new TempDirectory();
+        File.WriteAllText(Path.Combine(dir.Path, "apg.exe"), string.Empty);
+        var subfolder = Path.Combine(dir.Path, "MyShop");
+        var prompt = new FakePrompt().WithText(subfolder);
+
+        var result = OptionsResolver.Resolve(
+            Options(preset: Preset.Standard),
+            Context(dir, interactive: true, prompt: prompt));
+
+        Assert.True(result.Success, string.Join("; ", result.Errors));
+        Assert.Equal(subfolder, result.Options!.TargetDirectory);
+    }
+
+    [Fact]
+    public void Interactive_master_repeats_target_question_after_busy_choice()
+    {
+        using var dir = new TempDirectory();
+        File.WriteAllText(Path.Combine(dir.Path, "apg.exe"), string.Empty);
+        var busy = Path.Combine(dir.Path, "busy");
+        Directory.CreateDirectory(busy);
+        File.WriteAllText(Path.Combine(busy, "notes.txt"), "x");
+        var free = Path.Combine(dir.Path, "MyShop");
+        var prompt = new FakePrompt().WithText(busy, free);
+
+        var result = OptionsResolver.Resolve(
+            Options(preset: Preset.Standard),
+            Context(dir, interactive: true, prompt: prompt));
+
+        Assert.True(result.Success, string.Join("; ", result.Errors));
+        Assert.Equal(free, result.Options!.TargetDirectory);
+        Assert.Contains(prompt.Notifications, message => message.Contains("не пуст"));
+    }
+
+    [Fact]
+    public void Interactive_master_does_not_ask_target_for_empty_directory()
+    {
+        using var dir = new TempDirectory();
+
+        var result = OptionsResolver.Resolve(
+            Options(preset: Preset.Standard),
+            Context(dir, interactive: true, prompt: new FakePrompt()));
+
+        Assert.True(result.Success, string.Join("; ", result.Errors));
+        Assert.Equal(dir.Path, result.Options!.TargetDirectory);
+    }
+
     private static CliOptions Options(
         string? name = "MyShop",
         Preset? preset = null,
@@ -404,9 +495,11 @@ public class OptionsResolverTests
         bool noGlobalJson = false,
         string? adminEmail = null,
         string? adminUsername = null,
-        IReadOnlyDictionary<Feature, bool>? features = null) => new()
+        IReadOnlyDictionary<Feature, bool>? features = null,
+        string? target = null) => new()
         {
             Name = name,
+            Target = target,
             Preset = preset,
             Auth = auth,
             Framework = framework,
@@ -427,11 +520,13 @@ public class OptionsResolverTests
         IUserPrompt? prompt = null,
         string? password = "Str0ng!Pass",
         string? email = "admin@example.com",
-        string? username = null) => new()
+        string? username = null,
+        bool allowNonEmptyTarget = false) => new()
         {
             WorkingDirectory = dir.Path,
             InstalledSdkMajors = sdks ?? [10],
             Interactive = interactive,
+            AllowNonEmptyTarget = allowNonEmptyTarget,
             EnvAdminEmail = email,
             EnvAdminUsername = username,
             EnvAdminPassword = password,

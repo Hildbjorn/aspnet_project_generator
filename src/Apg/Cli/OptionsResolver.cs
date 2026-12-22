@@ -36,6 +36,22 @@ public static class OptionsResolver
             return ResolveResult.Fail(nameResult.Error!);
         }
 
+        // Текущий каталог занят (частый случай при двойном клике по apg.exe,
+        // где рядом лежат сам инструмент и start.bat): в мастере предлагаем
+        // подпапку с именем проекта, в CI сразу объясняем, что делать.
+        if (cli.Target is null
+            && !context.AllowNonEmptyTarget
+            && TargetDirectory.DescribeProblem(target.FullPath) is { } targetProblem)
+        {
+            if (!context.Interactive)
+            {
+                return ResolveResult.Fail(targetProblem);
+            }
+
+            context.Prompt.Notify(targetProblem);
+            target = AskTargetDirectory(target, project, context);
+        }
+
         var composition = ResolveComposition(cli, context);
         if (composition.Error is { } compositionError)
         {
@@ -103,9 +119,12 @@ public static class OptionsResolver
             return TargetResult.Fail($"Некорректный путь --target: {ex.Message}");
         }
 
-        if (!context.AllowNonEmptyTarget && Directory.Exists(Path.Combine(fullPath, "src")))
+        if (!context.AllowNonEmptyTarget && cli.Target is not null
+            && TargetDirectory.DescribeProblem(fullPath) is { } problem)
         {
-            return TargetResult.Fail($"Каталог уже содержит src/: {fullPath}. Выберите другой --target.");
+            // Явный --target проверяем до вопросов мастера: иначе пользователь
+            // успевает ввести пароль администратора и только потом видит ошибку.
+            return TargetResult.Fail(problem);
         }
 
         var trimmed = fullPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -116,6 +135,40 @@ public static class OptionsResolver
         }
 
         return new TargetResult(fullPath, directoryName, null);
+    }
+
+    /// <summary>Спрашивает каталог, пока не попадётся свободный.</summary>
+    private static TargetResult AskTargetDirectory(
+        TargetResult current,
+        ProjectName project,
+        ResolveContext context)
+    {
+        var suggested = Path.Combine(current.FullPath, project.Name);
+
+        while (true)
+        {
+            var input = context.Prompt.AskText("Каталог проекта", suggested);
+
+            string fullPath;
+            try
+            {
+                fullPath = Path.GetFullPath(input, context.WorkingDirectory);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                context.Prompt.Notify($"Некорректный путь: {ex.Message}");
+                continue;
+            }
+
+            if (TargetDirectory.DescribeProblem(fullPath) is { } problem)
+            {
+                context.Prompt.Notify(problem);
+                continue;
+            }
+
+            var trimmed = fullPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            return new TargetResult(fullPath, Path.GetFileName(trimmed), null);
+        }
     }
 
     private static NameResult ResolveName(string? explicitName, TargetResult target, ResolveContext context)
