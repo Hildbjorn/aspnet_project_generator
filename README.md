@@ -6,7 +6,7 @@
 
 ## Статус
 
-Фазы 0–1: скелет и модель/CLI. Инструмент уже умеет `--version`, `--help`, `--self-test`, разбирает полный набор флагов, разрешает конфигурацию (пресет, фичи, auth, TFM, админ) и печатает план через `--dry-run`; запись файлов появится в фазе 2.
+Фазы 0–2: скелет, модель/CLI и пайплайн генерации. Инструмент создаёт рабочее решение: overlay `scaffold/base` или `scaffold/plain`, маркеры фич, подстановка плейсхолдеров, `dotnet new sln --format sln`, restore, build, тесты (при `--tests`), запуск `dotnet watch` и открытие браузера. Готовы `plain`, `minimal`, `standard`, `chartjs`, `full` и обе модели авторизации на уровне каркаса; страницы входа, миграции и создание администратора — фазы 3–4.
 
 ## Требования
 
@@ -22,22 +22,30 @@ dotnet run --project src/Apg -- --self-test
 dotnet test
 ```
 
-Генерация проекта (появится после фазы 2) будет выглядеть так:
+Генерация проекта:
 
 ```powershell
-apg --preset standard --auth custom
+dotnet run --project src/Apg -- --preset minimal --name MyShop --no-admin
 ```
+
+Или после установки глобального инструмента:
+
+```powershell
+apg --preset standard --auth custom --name MyShop
+```
+
+Сервер поднимется на `http://127.0.0.1:8000`, браузер откроется автоматически. Флаг `--no-runserver` останавливает работу после сборки, `--dry-run` печатает полный список файлов без записи.
 
 ## Структура репозитория
 
 ```text
 src/Apg/                     инструмент (global tool, команда apg)
-  Cli/                       разбор аргументов, резолвер, коды возврата
+  Cli/                       разбор аргументов, резолвер, коды возврата, план
   Model/                     пресеты, фичи, auth, TFM, имя проекта
+  Generation/                overlay scaffold, маркеры, запись, sln/restore/build, dev-сервер
   Diagnostics/               --self-test
-  scaffold.zip               создаётся при сборке из scaffold/
-tests/Apg.Tests/             unit-тесты
-tests/Apg.IntegrationTests/  запуск собранного инструмента как процесса
+tests/Apg.Tests/             unit-тесты (CLI, модель, маркеры, композиция)
+tests/Apg.IntegrationTests/  запуск инструмента и сгенерированных проектов
 scaffold/                    шаблоны: base, plain, features/*, migrations/*
 docs/                        SPEC, USAGE, DEVELOPMENT, TROUBLESHOOTING
 Directory.Build.props        общие настройки сборки
@@ -53,10 +61,10 @@ Layout стандартный для .NET: решение в корне, про�
 |---|---|---|
 | 0. Bootstrap | SDK, репозиторий, CLI-скелет, CI | готово |
 | 1. Модель и CLI | аргументы, промпты, пресеты, валидация | готово |
-| 2. Пайплайн + база | scaffold, маркеры, `plain`/`minimal`, запуск | — |
+| 2. Пайплайн + база | scaffold base/plain, маркеры, статика, лендинг, sln/restore/build/run, браузер | готово |
 | 3. Данные | EF Core, миграции, `--seed-admin`, dev-почта | — |
 | 4. Авторизация | `identity` и `custom`, 9 страниц × 2 | — |
-| 5. Фичи | `api`, `chartjs`, `tests`, `format` | — |
+| 5. Фичи | overlay `api`, `chartjs`, `tests`, `format` готов; расширенные сценарии тестов — после auth | частично |
 | 6. Релиз | `--self-test`, упаковка, документация | — |
 
 ## Документация

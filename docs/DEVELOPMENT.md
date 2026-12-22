@@ -24,12 +24,14 @@ global.json                  пин SDK
 .editorconfig                стиль кода
 src/Apg/
   Apg.csproj                 global tool: PackAsTool, ToolCommandName=apg
-  Program.cs                 единственная строка: ApgApp.Run(args, ...)
+  Program.cs                 единственная строка: await ApgApp.RunAsync(args, ...)
   Cli/                       разбор аргументов, резолвер, промпты, вывод, коды возврата
   Model/                     пресеты, фичи, auth, TFM, имя проекта, политика паролей
+  Generation/                ScaffoldPackage, ProjectComposer, FeatureMarkers, ProjectWriter,
+                             ProjectGenerator (sln/restore/build/test), DevServerLauncher
   Diagnostics/               --self-test и проверки ресурсов
-tests/Apg.Tests/             unit-тесты (CLI, модель, генерация)
-tests/Apg.IntegrationTests/  запуск собранного инструмента как процесса
+tests/Apg.Tests/             unit-тесты (CLI, модель, маркеры, композиция)
+tests/Apg.IntegrationTests/  запуск инструмента и сгенерированных проектов
 scaffold/                    шаблоны генерируемого проекта (пакуются в zip)
   base/ plain/ features/* migrations/*
 ```
@@ -46,7 +48,8 @@ string[] args
   → CliOptions           (сырые значения, без валидации)
   → OptionsResolver      (флаги + env + промпты + установленные SDK)
   → GenerationOptions    (всё разрешено: имя, пресет, фичи, auth, TFM, админ)
-  → PlanWriter           (--dry-run) / генератор (фаза 2)
+  → ProjectComposer      (overlay + маркеры + плейсхолдеры + JSON-валидация, в памяти)
+  → PlanWriter           (--dry-run) / ProjectWriter + ProjectGenerator (sln, restore, build)
 ```
 
 Ключевые типы (`src/Apg/Model`):
@@ -67,6 +70,23 @@ string[] args
 - `--yes` и перенаправленный stdin отключают промпты: недостающие данные — ошибка, а не зависание.
 
 Промпты скрыты за `IUserPrompt`; в тестах используется `FakePrompt` с очередями ответов, `NullPrompt` падает при любом вопросе.
+
+## Пайплайн генерации
+
+`ProjectComposer` собирает проект **в памяти** и ничего не пишет, пока не пройдены все проверки:
+
+1. overlay `scaffold/base` (или `scaffold/plain` для одноимённого пресета);
+2. overlay `scaffold/features/<id>` для каждой включённой фичи и `scaffold/features/auth_<mode>`;
+3. генерация конфигов (`global.json`, `Directory.Build.props`, `Directory.Packages.props`, `.config/dotnet-tools.json`) по TFM и набору фич;
+4. маркеры `feature:<id>` по правилам из `SPEC.md` §10: синтаксис выбирается по расширению, неизвестная фича/чужое закрытие/незакрытый блок — `GenerationException`;
+5. подстановка `__PROJECT_NAME__`, `__ROOT_NAMESPACE__`, `__SITE_NAME__`, `__USER_SECRETS_ID__`;
+6. проверки: обязательные файлы, запрещённые файлы (`jquery`, `site.css`, `Privacy` и т. п.), валидность всех JSON.
+
+`ProjectWriter` пишет текст как UTF-8 без BOM и LF, бинарники — как есть. Служебные `bin/`, `obj/`, `.vs/`, `.idea/`, `*.user`, `.gitkeep` отбрасываются ещё на этапе overlay.
+
+`ProjectGenerator` выполняет `dotnet new sln --format sln`, `dotnet sln add`, `dotnet restore`, `dotnet build` и при фиче `tests` — `dotnet test --no-build`. Команды идут через `ICommandRunner` без shell, поэтому аргументы не экранируются повторно. При ошибке печатается хвост вывода (25 строк) и возвращается exit 1.
+
+`DevServerLauncher` стартует `dotnet watch run --no-hot-reload` с `ASPNETCORE_URLS`, ждёт `GET /` до 20 с, открывает браузер и останавливает дерево процессов по `Ctrl+C`.
 
 ## Пакеты и версии
 
@@ -103,12 +123,13 @@ dotnet build src/Apg -v:diag | Select-String -Pattern 'scaffold|ManifestResource
 ## Тесты
 
 - **Unit** (`Apg.Tests`) вызывают `ApgApp.Run(args, output, error)` с `StringWriter` — быстро и без процессов.
-- **Integration** (`Apg.IntegrationTests`) запускают `dotnet run --project src/Apg --no-build -- <args>`. Поэтому перед `dotnet test --no-build` нужен `dotnet build` в конфигурации Debug: тесты не собирают инструмент сами.
+- **Integration** (`Apg.IntegrationTests`) запускают `dotnet run --project src/Apg --no-build -- <args>`. Поэтому перед `dotnet test --no-build` нужен `dotnet build` в конфигурации Debug: тесты не собирают инструмент сами. Сквозные тесты (`GeneratedProjectTests`) дополнительно генерируют `plain` и `minimal` в temp, собирают их и проверяют `GET /` на запущенном сайте.
 
 ```powershell
 dotnet build
 dotnet test
 dotnet test --filter FullyQualifiedName~ToolProcessTests
+dotnet test --filter FullyQualifiedName~GeneratedProjectTests
 ```
 
 ## Соглашения кода
@@ -142,10 +163,10 @@ dotnet run --project src/Apg --no-build -- --self-test
 
 Порядок для будущих фаз (детали — в `SPEC.md`, §8–§11):
 
-1. Модель: значение в `Model/Feature`, порядок в `FEATURE_ORDER`, влияние на пресеты.
+1. Модель: значение в `Model/Feature`, порядок в `Features.Order`, влияние на пресеты (`Presets.FeaturesOf`).
 2. Шаблоны: `scaffold/features/<name>/`, правки общих файлов — в маркерах `feature:<name>`.
-3. Генератор: overlay фичи, маркеры, README-блок.
-4. Тесты: unit на резолв и рендер, integration на состав файлов.
+3. Генератор: добавить имя в `FeatureMarkers.KnownFeatures`, при необходимости — версии пакетов в `Directory.Packages.props` и `ProjectConfigFiles`.
+4. Тесты: unit на резолв и рендер, integration на состав файлов и сборку.
 5. Документация: `USAGE.md` (флаг), `SPEC.md` (если меняется контракт).
 
 ## Ветки и коммиты

@@ -333,8 +333,8 @@ aspnet_project_generator/
    - overlay `scaffold/features/<name>` для каждой включённой фичи;
    - `dotnet sln add src/<Project>/<Project>.csproj` (+ тестовый проект при `tests`);
    - тестовый `.csproj` и `ProjectReference` берутся из scaffold, не из шаблона (CPM: никаких `Version` в `PackageReference`).
-3. Конфигурационные файлы из шаблонов: `global.json` (если не `--no-global-json`), `Directory.Build.props`, `Directory.Packages.props`, `.config/dotnet-tools.json`, `.gitignore`.
-4. Санитизация: удалить `bin/`, `obj/`, `.csproj.user`; если в scaffold попали запрещённые файлы (`wwwroot/lib/jquery*`, `wwwroot/css/site.css`, `wwwroot/js/site.js`, `Pages/Privacy*`, `_ValidationScriptsPartial.cshtml`) — падать, а не молча удалять. Тот же список проверяется интеграционными тестами.
+3. Конфигурационные файлы: `global.json` (если не `--no-global-json`), `Directory.Build.props`, `Directory.Packages.props`, `.config/dotnet-tools.json` — собираются генератором по выбранным TFM/фичам; `.gitignore` берётся из overlay.
+4. Санитизация: пропустить `bin/`, `obj/`, `.vs/`, `.idea/`, `*.user`, `.gitkeep`; если в scaffold попали запрещённые файлы (`wwwroot/lib/jquery*`, `wwwroot/css/site.css`, `wwwroot/js/site.js`, `Pages/Privacy*`, `_ValidationScriptsPartial.cshtml`) — падать, а не молча удалять. Тот же список проверяется интеграционными тестами.
 5. Обработка маркеров **по всему дереву** (удаление блоков выключенных фич; ошибка при несбалансированных/неизвестных маркерах) и подстановка `__PROJECT_NAME__`, `__ROOT_NAMESPACE__`, `__SITE_NAME__` — включая только что созданные конфиги.
 6. Копирование миграций: `scaffold/migrations/<auth_mode>` → `src/<Project>/Data/Migrations`.
 7. `dotnet restore` (единственная сетевая операция, кроме неё генерация офлайн).
@@ -342,8 +342,8 @@ aspnet_project_generator/
 9. `dotnet build`; при `tests` — `dotnet test`.
 10. Сид админа: `dotnet run --project src/<Project> --no-build -- --seed-admin` (креды из конфига/user-secrets, env — override). Приложение применяет миграции, создаёт админа и **выходит**, не поднимая Kestrel. Шаг пропускается при `plain` и `--no-admin` (тогда миграции применятся при первом запуске в Development).
 11. Итоговая сводка: логин (пароль не печатать), URL, каталог, время, команды (`dotnet run`, `dotnet test`, `dotnet ef`, `dotnet format`).
-12. Запуск: `ASPNETCORE_URLS=http://127.0.0.1:<port> dotnet watch run --project src/<Project> --no-hot-reload`; env `DOTNET_WATCH_SUPPRESS_EMOJIS=1` в `--plain`; `DefaultItemExcludes` уже исключает `App_Data` из watch. Polling готовности (`GET /` → 200/302, таймаут 15 с) → браузер → `Ctrl+C` останавливает дерево процессов.
-13. `--self-test`: целостность zip, ключевые файлы, баланс и имена маркеров, отсутствие `__*__`, рендер во temp, проверка состава по фичам; ничего не создаёт в целевом каталоге.
+12. Запуск: `dotnet watch run --project src/<Project> --no-hot-reload --no-launch-profile -- --urls http://127.0.0.1:<port>` плюс `ASPNETCORE_URLS` в окружении. `--no-launch-profile` обязателен: иначе `launchSettings.json` с `applicationUrl` перебивает выбранный порт. `DOTNET_WATCH_SUPPRESS_EMOJIS=1`; `DefaultItemExcludes` уже исключает `App_Data` из watch. Polling готовности (`GET /` → 200/302, таймаут 20 с) → браузер → `Ctrl+C` останавливает дерево процессов.
+13. `--self-test`: целостность zip, ключевые файлы, баланс и имена маркеров, отсутствие `__*__`, композиция `plain`/`minimal`/`full` в памяти, проверка состава по фичам; ничего не создаёт в целевом каталоге.
 
 ---
 
@@ -355,8 +355,8 @@ aspnet_project_generator/
 | Тип файла | Открытие | Закрытие |
 |---|---|---|
 | C#, JS, SCSS | `// # feature:api` | `// # /feature:api` |
-| HTML, Razor, XML, `.csproj`/`.props` | `<!-- # feature:api -->` | `<!-- # /feature:api -->` |
-| Текст/`#`-совместимое (README, `.gitignore`) | `# feature:api` | `# /feature:api` |
+| HTML, Razor, XML, `.csproj`/`.props`, Markdown | `<!-- # feature:api -->` | `<!-- # /feature:api -->` |
+| Текст/`#`-совместимое (`.gitignore`, `.editorconfig`, `.txt`) | `# feature:api` | `# /feature:api` |
 
 - Парсер определяет синтаксис по расширению файла (три формы из таблицы) и при генерации **падает** на несбалансированном маркере, чужом закрытии или неизвестном имени фичи (в референсе стек просто делает `pop()` — это исправляем).
 - `--self-test` дополнительно проверяет имена маркеров по списку фич и отсутствие маркеров после рендера.
@@ -381,7 +381,7 @@ aspnet_project_generator/
 7. `if (args.Contains("--seed-admin")) { await app.MigrateAndSeedAsync(); return; }` **до** `app.Run()`. В Development — `db.Database.Migrate()` при старте.
 8. `public partial class Program { }` в конце файла (для `WebApplicationFactory`).
 
-`UseStaticFiles()`, а не `MapStaticAssets()` — предсказуемо на всех поддерживаемых TFM; fingerprinting в стартере не нужен.
+`UseStaticFiles()`, а не `MapStaticAssets()` — предсказуемо на всех поддерживаемых TFM; fingerprinting в стартере не нужен. Для Razor включён `WebEncoderOptions` с `UnicodeRanges.All`: русский текст остаётся читаемым, а не превращается в `&#x...;`. Для Identity нужен пакет `Microsoft.AspNetCore.Identity.EntityFrameworkCore` (он не входит в shared framework).
 
 Layout: `_Layout.cshtml` + `_Header`, `_NavLinks`, `_Footer`, `_Favicons` (favicon-набор, `theme-color`), `_UserMenu` (вход/профиль/выход либо ссылки login/signup). Спиннер, «наверх», flash-сообщения — простыми партиалами без JS-фреймворков.
 
@@ -543,6 +543,8 @@ xUnit + `WebApplicationFactory<Program>` (`public partial class Program`), от�
 | **4. Авторизация** | `identity`, затем `custom`: страницы, маршруты, профиль, сброс, подтверждение, капча, список пользователей, 401 для API | Все `/account/*` отвечают, вход/выход/сброс работают в обоих режимах; админ входит |
 | **5. Фичи** | `api`, `chartjs`, `tests`, `format`; README по фичам | `--preset full` проходит `dotnet test`, `/api/*` и диаграмма работают |
 | **6. Релиз** | `--self-test`, упаковка, docs, матрица проверок, `--no-color` | `apg --self-test` = 0; пакет ставится глобально; документация полная |
+
+Статус: фазы 0–2 закрыты. Каркас уже содержит фичи `api`, `chartjs`, `tests`, `format` и оба режима auth на уровне данных/Program.cs; фазы 3–5 доводят миграции, страницы и сценарии тестов.
 
 Оценка: **20–30 рабочих дней** для одного разработчика; критический путь — фаза 4 (два режима с разными моделями данных, 9 страниц × 2, письма, капча). Фазы 0–3 дают рабочий `plain`/`minimal` примерно к 10–12-му дню.
 
