@@ -27,9 +27,19 @@ public static class ApgApp
     }
 
     public static int Run(string[] args, TextWriter output, TextWriter error) =>
-        RunAsync(args, output, error).GetAwaiter().GetResult();
+        Run(args, output, error, interactive: false);
 
-    public static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error)
+    public static int Run(string[] args, TextWriter output, TextWriter error, bool interactive) =>
+        RunAsync(args, output, error, interactive).GetAwaiter().GetResult();
+
+    public static Task<int> RunAsync(string[] args, TextWriter output, TextWriter error) =>
+        RunAsync(args, output, error, interactive: false);
+
+    public static async Task<int> RunAsync(
+        string[] args,
+        TextWriter output,
+        TextWriter error,
+        bool interactive)
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
@@ -37,7 +47,9 @@ public static class ApgApp
 
         var parsed = ArgParser.Parse(args);
 
-        if (args.Length == 0 || parsed.ShowHelp)
+        // Без аргументов в консоли (двойной клик по apg) запускаем мастер;
+        // в CI и с перенаправленным вводом показываем справку.
+        if (parsed.ShowHelp || (args.Length == 0 && !interactive))
         {
             HelpText.Write(output, Version);
             return ExitCodes.Ok;
@@ -68,7 +80,9 @@ public static class ApgApp
         GenerationOptions options;
         try
         {
-            var resolution = OptionsResolver.Resolve(parsed.Options, BuildContext(parsed.Options, parsed.DryRun));
+            var resolution = OptionsResolver.Resolve(
+                parsed.Options,
+                BuildContext(parsed.Options, parsed.DryRun, interactive));
             if (resolution.Options is not { } resolved)
             {
                 foreach (var message in resolution.Errors)
@@ -149,7 +163,7 @@ public static class ApgApp
         }
     }
 
-    private static ResolveContext BuildContext(CliOptions options, bool dryRun)
+    private static ResolveContext BuildContext(CliOptions options, bool dryRun, bool interactive)
     {
         var noColor = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"))
             || string.Equals(Environment.GetEnvironmentVariable("TERM"), "dumb", StringComparison.OrdinalIgnoreCase);
@@ -161,7 +175,7 @@ public static class ApgApp
             WorkingDirectory = Directory.GetCurrentDirectory(),
             InstalledSdkMajors = new DotnetSdkProbe(Environment.GetEnvironmentVariable("APG_DOTNET"))
                 .GetInstalledMajors(),
-            Interactive = !options.Yes && !Console.IsInputRedirected,
+            Interactive = interactive && !options.Yes,
             NoColorEnvironment = noColor,
             AllowNonEmptyTarget = dryRun,
             EnvAdminEmail = Environment.GetEnvironmentVariable("APG_ADMIN_EMAIL"),

@@ -25,7 +25,7 @@ public class CliTests
     }
 
     [Fact]
-    public void No_arguments_prints_help()
+    public void No_arguments_without_console_prints_help()
     {
         var result = Run();
 
