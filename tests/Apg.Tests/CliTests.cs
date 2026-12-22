@@ -57,10 +57,20 @@ public class CliTests
     [Fact]
     public void Dry_run_succeeds_without_writing()
     {
-        var result = Run("--dry-run");
+        var result = Run("--dry-run", "--name", "MyShop", "--no-admin");
 
         Assert.Equal(ExitCodes.Ok, result.Code);
+        Assert.Contains("Проект:", result.StdOut);
         Assert.Contains("--dry-run", result.StdOut);
+    }
+
+    [Fact]
+    public void Dry_run_reports_resolution_errors()
+    {
+        var result = Run("--dry-run", "--name", "Data", "--no-admin");
+
+        Assert.Equal(ExitCodes.Usage, result.Code);
+        Assert.Contains("зарезервировано", result.StdErr);
     }
 
     [Fact]

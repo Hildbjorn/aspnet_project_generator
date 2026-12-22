@@ -25,7 +25,8 @@ global.json                  пин SDK
 src/Apg/
   Apg.csproj                 global tool: PackAsTool, ToolCommandName=apg
   Program.cs                 единственная строка: ApgApp.Run(args, ...)
-  Cli/                       разбор аргументов, вывод, коды возврата
+  Cli/                       разбор аргументов, резолвер, промпты, вывод, коды возврата
+  Model/                     пресеты, фичи, auth, TFM, имя проекта, политика паролей
   Diagnostics/               --self-test и проверки ресурсов
 tests/Apg.Tests/             unit-тесты (CLI, модель, генерация)
 tests/Apg.IntegrationTests/  запуск собранного инструмента как процесса
@@ -34,6 +35,38 @@ scaffold/                    шаблоны генерируемого прое�
 ```
 
 Правило: `Program.cs` не содержит логики — всё в `Cli/ApgApp.cs` и ниже, чтобы поведение тестировалось без запуска процесса.
+
+## Модель и резолвер
+
+Поток данных:
+
+```text
+string[] args
+  → ArgParser.Parse      (строгий разбор, unknown/missing value/конфликт → exit 2)
+  → CliOptions           (сырые значения, без валидации)
+  → OptionsResolver      (флаги + env + промпты + установленные SDK)
+  → GenerationOptions    (всё разрешено: имя, пресет, фичи, auth, TFM, админ)
+  → PlanWriter           (--dry-run) / генератор (фаза 2)
+```
+
+Ключевые типы (`src/Apg/Model`):
+
+- `Preset`, `Feature`, `AuthMode`, `FrameworkChoice` — перечисления с `Id()`/`TryParse`; порядок задан в `Features.Order`, `Presets.Order`, `AuthModes.Order`.
+- `Presets.FeaturesOf` — единственное место, где пресет превращается в набор фич.
+- `ProjectName` — транслитерация, PascalCase, `SiteName`, валидация C#-идентификатора и зарезервированных имён.
+- `PasswordPolicy` — зеркало `PasswordOptions` генерируемого проекта; те же правила проверяет мастер.
+- `GenerationOptions` — результат резолва, `Preset = null` означает «свой набор».
+
+Правила резолвера, которые нельзя менять без правки спеки:
+
+- по умолчанию `standard` + `custom` + `net10.0`;
+- `plain` несовместим с включением фич (exit 2), `--auth` для `plain` игнорируется с предупреждением;
+- TFM выбирается из установленных SDK: один — без вопроса, несколько — вопрос (в интерактиве), иначе 10, если есть;
+- явно запрошенный TFM обязан быть установлен;
+- админ: e-mail и пароль обязательны, если не `plain` и не `--no-admin`; пароль — из `APG_ADMIN_PASSWORD` или промпта;
+- `--yes` и перенаправленный stdin отключают промпты: недостающие данные — ошибка, а не зависание.
+
+Промпты скрыты за `IUserPrompt`; в тестах используется `FakePrompt` с очередями ответов, `NullPrompt` падает при любом вопросе.
 
 ## Пакеты и версии
 

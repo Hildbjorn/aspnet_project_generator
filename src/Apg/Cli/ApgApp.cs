@@ -17,7 +17,7 @@ public static class ApgApp
                 return "0.0.0";
             }
 
-            var plus = informational.IndexOf('+');
+            var plus = informational.IndexOf('+', StringComparison.Ordinal);
             return plus < 0 ? informational : informational[..plus];
         }
     }
@@ -28,48 +28,88 @@ public static class ApgApp
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
 
-        if (args.Length == 0)
+        var parsed = ArgParser.Parse(args);
+
+        if (parsed.ShowHelp)
         {
-            WriteHelp(output);
+            HelpText.Write(output, Version);
             return ExitCodes.Ok;
         }
 
-        foreach (var arg in args)
+        if (parsed.ShowVersion)
         {
-            switch (arg)
-            {
-                case "--version":
-                    output.WriteLine($"apg {Version}");
-                    return ExitCodes.Ok;
-
-                case "-h":
-                case "--help":
-                    WriteHelp(output);
-                    return ExitCodes.Ok;
-
-                case "--self-test":
-                    return RunSelfTest(output, error);
-
-                case "--dry-run":
-                    WriteDryRun(output);
-                    return ExitCodes.Ok;
-
-                // Флаги вывода принимаем уже сейчас: цветов в фазе 0 всё равно нет.
-                case "--plain":
-                case "--no-color":
-                case "-v":
-                case "--verbose":
-                    continue;
-
-                default:
-                    error.WriteLine($"Неизвестный параметр: {arg}");
-                    error.WriteLine("Справка: apg --help");
-                    return ExitCodes.Usage;
-            }
+            output.WriteLine($"apg {Version}");
+            return ExitCodes.Ok;
         }
 
-        WriteHelp(output);
+        if (parsed.ShowSelfTest)
+        {
+            return RunSelfTest(output, error);
+        }
+
+        if (parsed.HasErrors)
+        {
+            foreach (var message in parsed.Errors)
+            {
+                error.WriteLine(message);
+            }
+
+            error.WriteLine("Справка: apg --help");
+            return ExitCodes.Usage;
+        }
+
+        if (!parsed.DryRun)
+        {
+            HelpText.Write(output, Version);
+            output.WriteLine();
+            output.WriteLine("Генерация появится в фазе 2. Пока доступен --dry-run с полным набором флагов.");
+            return ExitCodes.Ok;
+        }
+
+        ResolveResult resolution;
+        try
+        {
+            resolution = OptionsResolver.Resolve(parsed.Options, BuildContext(parsed.Options));
+        }
+        catch (OperationCanceledException)
+        {
+            error.WriteLine("Прервано пользователем.");
+            return ExitCodes.Interrupted;
+        }
+
+        if (resolution.Options is not { } options)
+        {
+            foreach (var message in resolution.Errors)
+            {
+                error.WriteLine(message);
+            }
+
+            return ExitCodes.Usage;
+        }
+
+        PlanWriter.Write(options, output);
         return ExitCodes.Ok;
+    }
+
+    private static ResolveContext BuildContext(CliOptions options)
+    {
+        var noColor = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"))
+            || string.Equals(Environment.GetEnvironmentVariable("TERM"), "dumb", StringComparison.OrdinalIgnoreCase);
+
+        var plain = options.PlainOutput || noColor;
+
+        return new ResolveContext
+        {
+            WorkingDirectory = Directory.GetCurrentDirectory(),
+            InstalledSdkMajors = new DotnetSdkProbe(Environment.GetEnvironmentVariable("APG_DOTNET"))
+                .GetInstalledMajors(),
+            Interactive = !options.Yes && !Console.IsInputRedirected,
+            NoColorEnvironment = noColor,
+            EnvAdminEmail = Environment.GetEnvironmentVariable("APG_ADMIN_EMAIL"),
+            EnvAdminUsername = Environment.GetEnvironmentVariable("APG_ADMIN_USERNAME"),
+            EnvAdminPassword = Environment.GetEnvironmentVariable("APG_ADMIN_PASSWORD"),
+            Prompt = new ConsolePrompt(plain),
+        };
     }
 
     private static int RunSelfTest(TextWriter output, TextWriter error)
@@ -89,30 +129,5 @@ public static class ApgApp
 
         error.WriteLine("FAILED");
         return ExitCodes.Failure;
-    }
-
-    private static void WriteDryRun(TextWriter output)
-    {
-        output.WriteLine($"apg {Version} — режим --dry-run");
-        output.WriteLine($"Целевой каталог: {Directory.GetCurrentDirectory()}");
-        output.WriteLine("Мастер и генерация появятся в следующих фазах; запись на диск не выполнялась.");
-    }
-
-    private static void WriteHelp(TextWriter output)
-    {
-        output.WriteLine("apg — генератор ASP.NET Core проектов");
-        output.WriteLine();
-        output.WriteLine("Использование:");
-        output.WriteLine("  apg [параметры]");
-        output.WriteLine();
-        output.WriteLine("Параметры:");
-        output.WriteLine("  --dry-run     показать план, ничего не записывая");
-        output.WriteLine("  --self-test   проверить встроенные ресурсы и выйти");
-        output.WriteLine("  --plain       вывод без цветов и анимации (пока no-op)");
-        output.WriteLine("  -v, --verbose подробный вывод (пока no-op)");
-        output.WriteLine("  --version     показать версию");
-        output.WriteLine("  -h, --help    показать эту справку");
-        output.WriteLine();
-        output.WriteLine("Мастер генерации и флаги состава появятся в следующих фазах.");
     }
 }
