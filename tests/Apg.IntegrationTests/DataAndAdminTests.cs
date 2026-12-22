@@ -1,5 +1,7 @@
 using System.Net;
+using System.Xml.Linq;
 
+using Apg.Generation;
 using Apg.IntegrationTests.Support;
 
 using Microsoft.Data.Sqlite;
@@ -45,6 +47,10 @@ public class DataAndAdminTests
 
         var projectRelativePath = Path.Combine("src", Name);
         var appDirectory = Path.Combine(target, projectRelativePath);
+
+        // Тест пишет креды в user-secrets реального профиля — убираем за собой.
+        using var secrets = new UserSecretsCleanup(Path.Combine(appDirectory, Name + ".csproj"));
+
         var dbPath = Path.Combine(appDirectory, "App_Data", "app.db");
 
         Assert.True(File.Exists(dbPath), $"не создана база: {dbPath}");
@@ -146,6 +152,37 @@ public class DataAndAdminTests
         if (File.Exists(path))
         {
             File.Delete(path);
+        }
+    }
+
+    /// <summary>Читает <c>UserSecretsId</c> из csproj и удаляет каталог секретов при Dispose.</summary>
+    private sealed class UserSecretsCleanup : IDisposable
+    {
+        private readonly string? _directory;
+
+        public UserSecretsCleanup(string projectFile)
+        {
+            if (!File.Exists(projectFile))
+            {
+                return;
+            }
+
+            var id = XDocument.Load(projectFile)
+                .Descendants("UserSecretsId")
+                .FirstOrDefault()?.Value;
+
+            if (!string.IsNullOrWhiteSpace(id))
+            {
+                _directory = Path.GetDirectoryName(UserSecretsWriter.GetSecretsPath(id));
+            }
+        }
+
+        public void Dispose()
+        {
+            if (_directory is not null && Directory.Exists(_directory))
+            {
+                Directory.Delete(_directory, recursive: true);
+            }
         }
     }
 }
