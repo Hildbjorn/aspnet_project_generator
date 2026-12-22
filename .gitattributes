@@ -1,0 +1,8 @@
+# Единые окончания строк: LF везде, кроме solution-файлов Visual Studio.
+* text=auto eol=lf
+*.sln text eol=crlf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff binary
+*.woff2 binary
